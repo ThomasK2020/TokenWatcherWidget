@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TokenWatcher V4.2.6 MULTI-ENGINE — AI Telemetry & Dynamic Pipeline Cockpit</title>
+  <title>TokenWatcher V4.2.8 MULTI-ENGINE — AI Telemetry & Dynamic Pipeline Cockpit</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome 6 icons -->
@@ -291,6 +291,245 @@
       color: #F43F5E;
     }
 
+    /* --- Token Usage Breakdown Bar Help Modal (V4.2.6) --- */
+    .token-help-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      padding: 16px;
+      background: rgba(3, 7, 18, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease-in-out;
+    }
+    .token-help-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .token-help-modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 85vh;
+      background-color: #0D1017;
+      border-radius: 10px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #E2E8F0;
+      font-size: 13px;
+      border: 1px solid #1E293B;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .token-help-modal[data-tier="local"] {
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.16);
+    }
+    .token-help-modal[data-tier="local"] .help-accent-text {
+      color: #38BDF8;
+    }
+    .token-help-modal[data-tier="cloud"] {
+      border-color: rgba(245, 158, 11, 0.45);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.16);
+    }
+    .token-help-modal[data-tier="cloud"] .help-accent-text {
+      color: #F59E0B;
+    }
+    .token-help-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #1E293B;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .token-help-title-group h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .token-help-title-group p {
+      margin: 4px 0 0 0;
+      font-size: 12px;
+      color: #94A3B8;
+    }
+    .token-help-close {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #94A3B8;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+    }
+    .token-help-close:hover {
+      color: #F8FAFC;
+      background-color: #1E293B;
+      border-color: #334155;
+    }
+    .token-help-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .demo-gauge-container {
+      background-color: #0A0D14;
+      border: 1px solid #1E293B;
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .demo-gauge-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 5px;
+      max-width: 320px;
+    }
+    .demo-square {
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid #232F46;
+      background-color: #151C2B;
+    }
+    /* Local 4-step Blue Palette (matches .filled-blue-1..4) */
+    .token-help-modal[data-tier="local"] .sq-kv      { background-color: rgba(29, 78, 216, 0.65); border-color: rgba(59, 130, 246, 0.95); }
+    .token-help-modal[data-tier="local"] .sq-prompt  { background-color: rgba(14, 165, 233, 0.58); border-color: rgba(56, 189, 248, 0.95); }
+    .token-help-modal[data-tier="local"] .sq-out     { background-color: rgba(56, 189, 248, 0.68); border-color: rgba(125, 211, 252, 0.98); }
+    .token-help-modal[data-tier="local"] .sq-thought { background-color: rgba(186, 230, 253, 0.78); border-color: rgba(240, 249, 255, 0.98); }
+    .token-help-modal[data-tier="local"] .sq-free    { background-color: #151C2B; border-color: #232F46; }
+
+    /* Cloud 4-step Amber Palette (matches .filled-amber-1..4) */
+    .token-help-modal[data-tier="cloud"] .sq-kv      { background-color: rgba(180, 83, 9, 0.62); border-color: rgba(217, 119, 6, 0.95); }
+    .token-help-modal[data-tier="cloud"] .sq-prompt  { background-color: rgba(245, 158, 11, 0.56); border-color: rgba(251, 191, 36, 0.95); }
+    .token-help-modal[data-tier="cloud"] .sq-out     { background-color: rgba(250, 204, 21, 0.62); border-color: rgba(253, 224, 71, 0.98); }
+    .token-help-modal[data-tier="cloud"] .sq-thought { background-color: rgba(254, 240, 138, 0.76); border-color: rgba(254, 249, 195, 0.98); }
+    .token-help-modal[data-tier="cloud"] .sq-free    { background-color: #151C2B; border-color: #232F46; }
+
+    .demo-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: #CBD5E1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .demo-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .demo-legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2.5px;
+      border: 1px solid #232F46;
+    }
+    .help-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .help-section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #F1F5F9;
+      border-bottom: 1px solid #1E293B;
+      padding-bottom: 4px;
+      margin: 0;
+    }
+    .help-section-text {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #CBD5E1;
+    }
+    .help-item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .help-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: #111621;
+      padding: 8px 10px;
+      border-radius: 5px;
+      border-left: 3px solid #334155;
+    }
+    .token-help-modal[data-tier="local"] .help-item.item-kv      { border-left-color: #2563EB; }
+    .token-help-modal[data-tier="local"] .help-item.item-prompt  { border-left-color: #38BDF8; }
+    .token-help-modal[data-tier="local"] .help-item.item-out     { border-left-color: #7DD3FC; }
+    .token-help-modal[data-tier="local"] .help-item.item-thought { border-left-color: #E0F2FE; }
+    .token-help-modal[data-tier="local"] .help-item.item-free    { border-left-color: #475569; }
+
+    .token-help-modal[data-tier="cloud"] .help-item.item-kv      { border-left-color: #D97706; }
+    .token-help-modal[data-tier="cloud"] .help-item.item-prompt  { border-left-color: #F59E0B; }
+    .token-help-modal[data-tier="cloud"] .help-item.item-out     { border-left-color: #FDE047; }
+    .token-help-modal[data-tier="cloud"] .help-item.item-thought { border-left-color: #FEF08A; }
+    .token-help-modal[data-tier="cloud"] .help-item.item-free    { border-left-color: #475569; }
+
+    .help-item-header {
+      font-weight: 600;
+      font-size: 12.5px;
+      color: #F8FAFC;
+    }
+    .help-item-desc {
+      font-size: 12px;
+      line-height: 1.45;
+      color: #94A3B8;
+      margin: 0;
+    }
+    .help-item-desc p {
+      margin: 2px 0;
+    }
+    .help-item-desc strong {
+      color: #CBD5E1;
+    }
+    .token-help-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 500;
+      border-radius: 4px;
+      background-color: rgba(255, 255, 255, 0.05);
+      color: #94A3B8;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: all 0.15s ease;
+      line-height: 1.35;
+    }
+    .token-help-trigger--local:hover {
+      background-color: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #E0F2FE;
+    }
+    .token-help-trigger--cloud:hover {
+      background-color: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #FEF3C7;
+    }
+
     /* Golden Efficiency Hero Indicator (V4.2.6) */
     @keyframes golden-glow-pulse {
       0%, 100% {
@@ -448,7 +687,7 @@
       </div>
       <div class="flex items-center space-x-4 font-mono text-xs">
         <div>
-          <span class="text-slate-400">CTX:</span>
+          <span class="text-slate-400" data-i18n="hud.ctx_prefix">CTX:</span>
           <span class="text-white font-semibold tabular-nums" id="pill-tokens">--</span>
           <span class="text-sky-300 text-[12px]" id="pill-kv">(--)</span>
         </div>
@@ -488,7 +727,7 @@
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-sm md:text-base font-bold tracking-wider text-white" data-i18n="header.title">TOKENWATCHER</h1>
-            <span id="header-version-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-700/60 text-slate-200 border border-slate-500/40" data-i18n="header.version_badge">V4.2.6 MULTI-ENGINE</span>
+            <span id="header-version-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-700/60 text-slate-200 border border-slate-500/40" data-i18n="header.version_badge">V4.2.8 MULTI-ENGINE</span>
             <span id="header-preprod-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-700/80 text-slate-200 border border-slate-500/50 font-bold">PREPROD</span>
             <span id="header-i18n-saved-pill" class="hidden text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600/50">I18N Ready</span>
           </div>
@@ -533,6 +772,7 @@
 
           <button type="button" id="header-config-btn" onclick="togglePortsConfigModal()"
             class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0"
+            data-i18n-title="header.configs_tooltip"
             title="Inspecter les ports et la configuration active (lecture seule)">
             <i class="fa-solid fa-sliders text-[11px]"></i>
             <span class="hidden md:inline" data-i18n="nav.ports_btn">Configs</span>
@@ -540,6 +780,7 @@
 
           <button type="button" id="lang-switch-btn" onclick="toggleLanguage()"
             class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0"
+            data-i18n-title="header.lang_tooltip"
             title="Basculer Français / English">
             <i class="fa-solid fa-globe text-[11px]"></i>
             <span id="current-lang-label">FR</span>
@@ -547,6 +788,7 @@
 
           <button type="button" id="toggle-sim-btn" onclick="togglePolling()"
             class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0"
+            data-i18n-title="header.pause_tooltip"
             title="Mettre en pause ou relancer le polling 1.0s">
             <i class="fa-solid fa-pause text-[11px]" id="sim-icon"></i>
             <span id="polling-btn-label" class="hidden md:inline" data-i18n="header.pause_btn">Pause</span>
@@ -559,43 +801,43 @@
     <div id="ports-config-modal" class="hidden glass-card rounded-2xl p-5 border border-indigo-500/40 shadow-2xl space-y-4 bg-twSurface/95">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div class="flex items-center gap-2.5">
-          <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono text-xs font-bold border border-indigo-500/35">CONFIG / TOKENWATCHER.YAML</span>
-          <h3 class="text-xs md:text-sm font-bold text-white tracking-wide">ENDPOINTS & PROFILS DÉTECTÉS (LECTURE SEULE)</h3>
+          <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono text-xs font-bold border border-indigo-500/35" data-i18n="config_modal.badge">CONFIG / TOKENWATCHER.YAML</span>
+          <h3 class="text-xs md:text-sm font-bold text-white tracking-wide" data-i18n="config_modal.title">ENDPOINTS & PROFILS DÉTECTÉS (LECTURE SEULE)</h3>
         </div>
         <button onclick="togglePortsConfigModal()" class="text-slate-400 hover:text-white text-sm px-2 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <p class="text-xs text-slate-300 leading-relaxed">
-        Valeurs actives chargées par le démon depuis <code class="text-amber-300 font-mono bg-black/50 px-1.5 py-0.5 rounded border border-amber-500/20">config/tokenwatcher.yaml</code> et les sondes système. Pour modifier un paramètre (ports, quotas, calibration repos), éditez <code class="text-sky-300 font-mono bg-black/50 px-1.5 py-0.5 rounded border border-sky-500/20">config/tokenwatcher.yaml</code> puis redémarrez <code class="text-white font-mono">tokenwatcher-daemon.service</code>.
+        <span data-i18n="config_modal.desc_1">Valeurs actives chargées par le démon depuis </span><code class="text-amber-300 font-mono bg-black/50 px-1.5 py-0.5 rounded border border-amber-500/20">config/tokenwatcher.yaml</code><span data-i18n="config_modal.desc_2"> et les sondes système. Pour modifier un paramètre (ports, quotas, calibration repos), éditez </span><code class="text-sky-300 font-mono bg-black/50 px-1.5 py-0.5 rounded border border-sky-500/20">config/tokenwatcher.yaml</code><span data-i18n="config_modal.desc_3"> puis redémarrez </span><code class="text-white font-mono">tokenwatcher-daemon.service</code>.
       </p>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 font-mono text-xs">
         <div class="bg-black/40 p-3 rounded-xl border border-teal-500/30 space-y-1">
-          <span class="text-[11px] text-teal-300 uppercase block font-semibold">Proxy OpenCode</span>
+          <span class="text-[11px] text-teal-300 uppercase block font-semibold" data-i18n="config_modal.card_proxy">Proxy OpenCode</span>
           <div id="ro-port-proxy" class="text-white font-bold tabular-nums">127.0.0.1:13306</div>
           <span class="text-[11px] text-slate-500 block">lemonade-opencode-proxy</span>
         </div>
         <div class="bg-black/40 p-3 rounded-xl border border-sky-500/30 space-y-1">
-          <span class="text-[11px] text-sky-300 uppercase block font-semibold">Lemonade Vulkan</span>
+          <span class="text-[11px] text-sky-300 uppercase block font-semibold" data-i18n="config_modal.card_vulkan">Lemonade Vulkan</span>
           <div id="ro-port-vulkan" class="text-white font-bold tabular-nums">127.0.0.1:8001</div>
           <span class="text-[11px] text-slate-500 block">llama-server /slots /metrics</span>
         </div>
         <div class="bg-black/40 p-3 rounded-xl border border-fuchsia-500/30 space-y-1">
-          <span class="text-[11px] text-fuchsia-300 uppercase block font-semibold">vLLM Engine ROCm</span>
+          <span class="text-[11px] text-fuchsia-300 uppercase block font-semibold" data-i18n="config_modal.card_rocm">vLLM Engine ROCm</span>
           <div id="ro-port-vllm" class="text-white font-bold tabular-nums">127.0.0.1:8000</div>
           <span class="text-[11px] text-slate-500 block">PagedAttention /metrics</span>
         </div>
         <div class="bg-black/40 p-3 rounded-xl border border-pink-500/30 space-y-1">
-          <span class="text-[11px] text-pink-300 uppercase block font-semibold">OpenWebUI</span>
+          <span class="text-[11px] text-pink-300 uppercase block font-semibold" data-i18n="config_modal.card_webui">OpenWebUI</span>
           <div id="ro-port-webui" class="text-white font-bold tabular-nums">127.0.0.1:8080</div>
           <span class="text-[11px] text-slate-500 block">webui.db + API</span>
         </div>
         <div class="bg-black/40 p-3 rounded-xl border border-lime-500/30 space-y-1">
-          <span class="text-[11px] text-lime-300 uppercase block font-semibold">Lemonade Health</span>
+          <span class="text-[11px] text-lime-300 uppercase block font-semibold" data-i18n="config_modal.card_health">Lemonade Health</span>
           <div id="ro-port-lemonade-admin" class="text-white font-bold tabular-nums">127.0.0.1:13305</div>
           <span class="text-[11px] text-slate-500 block">/api/v1/health</span>
         </div>
         <div class="bg-black/40 p-3 rounded-xl border border-violet-500/30 space-y-1">
-          <span class="text-[11px] text-violet-300 uppercase block font-semibold">Ollama Local</span>
+          <span class="text-[11px] text-violet-300 uppercase block font-semibold" data-i18n="config_modal.card_ollama">Ollama Local</span>
           <div id="ro-port-ollama" class="text-white font-bold tabular-nums">127.0.0.1:11434</div>
           <span class="text-[11px] text-slate-500 block">/api/ps</span>
         </div>
@@ -603,19 +845,19 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-white/10 font-mono text-xs">
         <div class="bg-black/40 p-3 rounded-xl border border-slate-400/30 space-y-1">
-          <div class="text-[11px] text-slate-200 uppercase font-bold">Matériel Détecté (sysfs / /proc)</div>
+          <div class="text-[11px] text-slate-200 uppercase font-bold" data-i18n="config_modal.hw_detected">Matériel Détecté (sysfs / /proc)</div>
           <div id="ro-hw-profile" class="text-white font-semibold">--</div>
         </div>
         <div class="bg-black/40 p-3 rounded-xl border border-amber-500/30 space-y-1">
-          <div class="text-[11px] text-amber-300 uppercase font-bold">Profil Hermes & Quotas (state.db)</div>
+          <div class="text-[11px] text-amber-300 uppercase font-bold" data-i18n="config_modal.hermes_quotas">Profil Hermes & Quotas (state.db)</div>
           <div id="ro-cloud-profile" class="text-white font-semibold">--</div>
           <div id="ro-hermes-profile" class="text-[11px] text-indigo-300">--</div>
         </div>
       </div>
 
       <div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
-        <span class="font-mono text-emerald-400"><i class="fa-solid fa-lock mr-1"></i>Mode inspection lecture seule</span>
-        <button onclick="togglePortsConfigModal()" class="px-3 py-1 rounded-lg bg-slate-700/70 hover:bg-slate-600/80 text-slate-100 border border-slate-500/50 font-mono cursor-pointer">Fermer</button>
+        <span class="font-mono text-emerald-400"><i class="fa-solid fa-lock mr-1"></i><span data-i18n="config_modal.readonly_footer">Mode inspection lecture seule</span></span>
+        <button onclick="togglePortsConfigModal()" class="px-3 py-1 rounded-lg bg-slate-700/70 hover:bg-slate-600/80 text-slate-100 border border-slate-500/50 font-mono cursor-pointer" data-i18n="config_modal.close_btn">Fermer</button>
       </div>
     </div>
 
@@ -705,12 +947,12 @@
             <span class="w-2.5 h-2.5 rounded-full bg-amber-400 ring-1 ring-amber-200/70 shrink-0" id="alert-429-dot"></span>
             <span id="alert-429-text" class="tabular-nums font-extrabold">-- tok</span>
           </div>
-          <div id="cloud-cumul-window-pills" class="bg-black/45 px-1.5 py-0.5 rounded-lg border border-amber-500/25 flex items-center gap-1 font-mono text-xs" title="Fenêtre de cumul des sessions Cloud (1H / 4H / 1D)">
-            <button type="button" onclick="setCloudCumulWindow('1H')" data-cw="1H" class="cw-btn px-2 py-0.5 rounded text-slate-300 hover:text-amber-200 transition cursor-pointer">1H</button>
+          <div id="cloud-cumul-window-pills" class="bg-black/45 px-1.5 py-0.5 rounded-lg border border-amber-500/25 flex items-center gap-1 font-mono text-xs" data-i18n-title="cloud.cumul_window_tooltip" title="Fenêtre de cumul des sessions Cloud (1H / 4H / 1D)">
+            <button type="button" onclick="setCloudCumulWindow('1H')" data-cw="1H" class="cw-btn px-2 py-0.5 rounded text-slate-300 hover:text-amber-200 transition cursor-pointer" data-i18n="cloud.cumul_win_1h">1H</button>
             <span class="text-slate-600 select-none">|</span>
-            <button type="button" onclick="setCloudCumulWindow('4H')" data-cw="4H" class="cw-btn px-2 py-0.5 rounded text-slate-300 hover:text-amber-200 transition cursor-pointer">4H</button>
+            <button type="button" onclick="setCloudCumulWindow('4H')" data-cw="4H" class="cw-btn px-2 py-0.5 rounded text-slate-300 hover:text-amber-200 transition cursor-pointer" data-i18n="cloud.cumul_win_4h">4H</button>
             <span class="text-slate-600 select-none">|</span>
-            <button type="button" onclick="setCloudCumulWindow('24H')" data-cw="24H" class="cw-btn px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35 font-semibold transition cursor-pointer">1D</button>
+            <button type="button" onclick="setCloudCumulWindow('24H')" data-cw="24H" class="cw-btn px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35 font-semibold transition cursor-pointer" data-i18n="cloud.cumul_win_24h">1D</button>
           </div>
           <span id="hdr-cloud-summary" class="tw-kpi-summary font-mono text-xs text-amber-200 bg-black/45 border border-amber-500/30 px-2.5 py-1 rounded-lg cursor-help" title="TPM (Tokens Per Minute) : part du plafond de tokens/min consommée sur 60s glissantes · RPD (Requests Per Day) : requêtes API envoyées sur 24h / quota journalier max">--</span>
         </div>
@@ -745,8 +987,8 @@
         <div class="bg-black/35 p-3.5 rounded-xl border border-white/5 space-y-2">
           <div class="bg-[#0A0D14] border border-[#1B2436] rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 font-mono">
             <div class="flex items-center gap-2">
-              <span class="text-[13px] text-slate-300 font-semibold" data-i18n="cloud.metrics.tpm_sliding">TPM Glissant (60s)</span>
-              <div id="cloud-tpm-squares-10" class="sq-10-grid" title="Occupation du Quota TPM Glissant 60s (1 carré = 10%)"></div>
+              <span class="text-[13px] text-slate-300 font-semibold" data-i18n="cloud.metrics.tpm_sliding">TokPerMin Glissant (60s)</span>
+              <div id="cloud-tpm-squares-10" class="sq-10-grid" data-i18n-title="cloud.tpm_squares_tooltip" title="Occupation du Quota TokPerMin Glissant 60s (1 carré = 10%)"></div>
             </div>
             <div class="flex items-center tabular-nums">
               <span class="text-[13px] text-slate-200 font-semibold" id="cloud-tpm-text">--</span>
@@ -769,7 +1011,7 @@
             <span id="cloud-rpd-val" class="text-white font-mono font-bold tabular-nums">--</span>
           </div>
           <div class="text-xs text-slate-400 pt-0.5 font-mono">
-            Moy/Req: <strong id="cloud-avg-req" class="text-amber-200 tabular-nums">--</strong> (Historique + tools)
+            <span data-i18n="cloud.metrics.avg_req">Moy/Req:</span> <strong id="cloud-avg-req" class="text-amber-200 tabular-nums">--</strong> <span data-i18n="cloud.metrics.avg_req_sub">(Historique + tools)</span>
           </div>
         </div>
 
@@ -834,12 +1076,12 @@
               <span class="w-2.5 h-2.5 rounded-full bg-sky-400 ring-1 ring-sky-200/70 shrink-0" id="local-cumul-dot"></span>
               <span id="local-cumul-text" class="tabular-nums font-extrabold">-- tok</span>
             </div>
-            <div id="local-cumul-window-pills" class="bg-black/45 px-1.5 py-0.5 rounded-lg border border-sky-500/25 flex items-center gap-1 font-mono text-xs" title="Fenêtre de cumul des sessions Locales (1H / 4H / 1D)">
-              <button type="button" onclick="setLocalCumulWindow('1H')" data-lw="1H" class="lw-btn px-2 py-0.5 rounded text-slate-300 hover:text-sky-200 transition cursor-pointer">1H</button>
+            <div id="local-cumul-window-pills" class="bg-black/45 px-1.5 py-0.5 rounded-lg border border-sky-500/25 flex items-center gap-1 font-mono text-xs" data-i18n-title="local.cumul_window_tooltip" title="Fenêtre de cumul des sessions Locales (1H / 4H / 1D)">
+              <button type="button" onclick="setLocalCumulWindow('1H')" data-lw="1H" class="lw-btn px-2 py-0.5 rounded text-slate-300 hover:text-sky-200 transition cursor-pointer" data-i18n="cloud.cumul_win_1h">1H</button>
               <span class="text-slate-600 select-none">|</span>
-              <button type="button" onclick="setLocalCumulWindow('4H')" data-lw="4H" class="lw-btn px-2 py-0.5 rounded text-slate-300 hover:text-sky-200 transition cursor-pointer">4H</button>
+              <button type="button" onclick="setLocalCumulWindow('4H')" data-lw="4H" class="lw-btn px-2 py-0.5 rounded text-slate-300 hover:text-sky-200 transition cursor-pointer" data-i18n="cloud.cumul_win_4h">4H</button>
               <span class="text-slate-600 select-none">|</span>
-              <button type="button" onclick="setLocalCumulWindow('24H')" data-lw="24H" class="lw-btn px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-500/35 font-semibold transition cursor-pointer">1D</button>
+              <button type="button" onclick="setLocalCumulWindow('24H')" data-lw="24H" class="lw-btn px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-500/35 font-semibold transition cursor-pointer" data-i18n="cloud.cumul_win_24h">1D</button>
             </div>
             <div class="bg-black/40 p-1 rounded-xl border border-white/5 flex items-center font-mono text-xs shrink-0">
               <button type="button" id="local-llm-config-btn" onclick="toggleLocalLlmConfigDrawer()"
@@ -900,12 +1142,17 @@
           </div>
         </div>
 
-        <!-- 2.2 & 2.3 Anatomie du Contexte (Context DNA) — Option A Camaïeu Bleu 4 niveaux -->
+        <!-- 2.2 & 2.3 Répartition de l'Usage des Tokens — Option A Camaïeu Bleu 4 niveaux -->
         <div class="space-y-2.5">
           <div class="bg-[#0A0D14] border border-sky-500/20 rounded-lg px-3.5 py-3 flex flex-wrap items-center justify-between gap-3 font-mono">
             <div class="flex flex-wrap items-center gap-3">
-              <span class="text-[13px] text-slate-300 font-semibold" data-i18n="context.title">Anatomie du Contexte (Context DNA) :</span>
-              <div id="context-dna-squares-10" class="sq-10-grid" title="Anatomie du Contexte (Camaïeu Bleu 4 niveaux : KV Cache, Prompt In, Out, Rsn)"></div>
+              <div class="flex items-center gap-2">
+                <span class="text-[13px] text-slate-300 font-semibold" data-i18n="context.title">Jauge de l'Usage des Tokens :</span>
+                <button type="button" class="token-help-trigger token-help-trigger--local" onclick="openTokenHelpModal('local')" data-i18n-title="context.help_tooltip" title="Ouvrir l'explication de la jauge de l'usage des tokens">
+                  <span data-i18n="context.help_badge">ⓘ Aide</span>
+                </button>
+              </div>
+              <div id="context-dna-squares-10" class="sq-10-grid"></div>
               <div class="flex items-center tabular-nums text-[13px]">
                 <span class="text-slate-200 font-semibold" id="ctx-used-val">54.2k / 65.5k</span>
                 <span class="text-sky-300 font-bold ml-1.5" id="ctx-percent-val">(83%)</span>
@@ -953,7 +1200,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
           <div class="bg-black/35 p-3 rounded-xl border border-white/5 space-y-1">
             <div class="text-xs text-slate-300 uppercase font-mono flex items-center justify-between">
-              <span>PP (Prefill Speed)</span>
+              <span data-i18n="local.pp_label">PP (Prefill Speed)</span>
               <i class="fa-solid fa-forward-fast text-sky-400 text-xs"></i>
             </div>
             <div class="text-lg font-bold font-mono text-white tabular-nums" id="speed-pp">1 420 <span class="text-xs text-slate-400 font-normal">t/s</span></div>
@@ -961,7 +1208,7 @@
           </div>
           <div class="bg-black/35 p-3 rounded-xl border border-white/5 space-y-1">
             <div class="text-xs text-slate-300 uppercase font-mono flex items-center justify-between">
-              <span>Latence TTFT</span>
+              <span data-i18n="local.ttft_label">Latence TTFT</span>
               <i class="fa-regular fa-clock text-sky-400 text-xs"></i>
             </div>
             <div class="text-lg font-bold font-mono text-sky-300 tabular-nums" id="speed-ttft">0.18 <span class="text-xs text-slate-400 font-normal">s</span></div>
@@ -969,8 +1216,8 @@
           </div>
           <div class="bg-black/35 p-3 rounded-xl border border-white/5 space-y-1.5 sm:col-span-2">
             <div class="text-xs text-slate-300 uppercase font-mono flex items-center justify-between">
-              <span>Flags Fine-Tuning & Runtime Détectés</span>
-              <span class="text-[11px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/25 font-mono">Zero-Hardcode</span>
+              <span data-i18n="local.tuning_flags_title">Flags Fine-Tuning & Runtime Détectés</span>
+              <span class="text-[11px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/25 font-mono" data-i18n="local.zero_hardcode_badge">Zero-Hardcode</span>
             </div>
             <div class="flex flex-wrap gap-1.5 pt-0.5" id="hero-tuning-badges">
               <span class="px-2.5 py-0.5 rounded bg-sky-950/35 text-[12.5px] font-mono text-sky-200 border border-sky-500/25">Temp <strong class="text-white">0.15</strong></span>
@@ -1131,7 +1378,7 @@
 
             <div id="apu-sub-gtt" class="flex-1 bg-[#0F141E] border border-[#1B2436] rounded-lg px-3 py-1.5 flex flex-col gap-0.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[10.5px] uppercase tracking-wider text-slate-400 font-semibold" data-i18n="hardware.memory.gtt_uma">GTT UMA</span>
+                <span class="gtt-help-tip cursor-help border-b border-dotted border-slate-500/60 text-[10.5px] uppercase tracking-wider text-slate-400 font-semibold" data-i18n="hardware.memory.gtt_uma" title="Graphics Translation Table (table de traduction d'adresses graphiques IOMMU/GART). C'est le mécanisme qui permet au iGPU Radeon d'utiliser dynamiquement la mémoire système Linux (UMA — Unified Memory Architecture) comme s'il s'agissait de VRAM supplémentaire.">GTT UMA</span>
                 <span id="apu-gtt-pct" class="text-[11px] font-bold text-slate-200">0%</span>
               </div>
               <div class="flex items-center justify-between gap-2">
@@ -1146,7 +1393,7 @@
 
             <div id="apu-sub-sum" class="flex-1 bg-[#0F141E] border border-violet-500/25 rounded-lg px-3 py-1.5 flex flex-col gap-0.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[10.5px] uppercase tracking-wider text-slate-400 font-semibold" data-i18n="hardware.memory.sum_label">Somme VRAM + GTT</span>
+                <span class="gtt-help-tip cursor-help border-b border-dotted border-slate-500/60 text-[10.5px] uppercase tracking-wider text-slate-400 font-semibold" data-i18n="hardware.memory.sum_label" title="Graphics Translation Table (table de traduction d'adresses graphiques IOMMU/GART). C'est le mécanisme qui permet au iGPU Radeon d'utiliser dynamiquement la mémoire système Linux (UMA — Unified Memory Architecture) comme s'il s'agissait de VRAM supplémentaire.">Somme VRAM + GTT</span>
                 <span id="apu-sum-target-badge" class="text-[11px] font-bold text-sky-300">→ Vulkan: 0.0 Go</span>
               </div>
               <div id="apu-sum-formula" class="font-bold text-white">0.0 + 0.0 = 0.0 Go</div>
@@ -1162,11 +1409,11 @@
                 <div class="flex flex-col leading-snug text-[11px]">
                   <div class="flex items-baseline justify-between gap-1">
                     <span id="vulkan-vram-val" class="font-bold text-[#F8FAFC]">0.0G</span>
-                    <span class="text-[10px] text-[#64748B] uppercase tracking-wider">VRAM</span>
+                    <span class="text-[10px] text-[#64748B] uppercase tracking-wider" data-i18n="engines.vram_short">VRAM</span>
                   </div>
                   <div class="flex items-baseline justify-between gap-1">
                     <span id="vulkan-gtt-val" class="font-semibold text-[#CBD5E1]">+ 0.0G</span>
-                    <span class="text-[10px] text-[#64748B] uppercase tracking-wider">GTT</span>
+                    <span class="gtt-help-tip cursor-help border-b border-dotted border-slate-500/60 text-[10px] text-[#64748B] uppercase tracking-wider" data-i18n="engines.gtt_short" title="Graphics Translation Table (table de traduction d'adresses graphiques IOMMU/GART). C'est le mécanisme qui permet au iGPU Radeon d'utiliser dynamiquement la mémoire système Linux (UMA — Unified Memory Architecture) comme s'il s'agissait de VRAM supplémentaire.">GTT</span>
                   </div>
                 </div>
                 <div class="border-t border-[#1E2638] pt-1 flex items-center justify-between gap-1 text-[10px] leading-tight">
@@ -1194,7 +1441,7 @@
               <div class="bg-[#0A0D14] border border-[#1B2436] rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 font-mono">
                 <div class="flex items-center gap-2.5">
                   <span id="vulkan-kv-label" class="text-[11.5px] text-[#94A3B8] font-semibold">KV Slot (64k) :</span>
-                  <div id="vulkan-squares-10" class="sq-10-grid" title="Occupation du KV Slot (1 carré = 10%)"></div>
+                  <div id="vulkan-squares-10" class="sq-10-grid" data-i18n-title="engines.vulkan_squares_tooltip" title="Occupation du KV Slot (1 carré = 10%)"></div>
                 </div>
                 <div class="flex items-center tabular-nums">
                   <span id="vulkan-kv-tokens" class="text-[11.5px] text-[#94A3B8] font-semibold">54.2k / 65.5k</span>
@@ -1233,15 +1480,15 @@
                 <div class="flex flex-col leading-snug text-[11px]">
                   <div class="flex items-baseline justify-between gap-1">
                     <span id="rocm-vram-val" class="font-semibold text-[#64748B]">0.0G</span>
-                    <span class="text-[10px] text-[#64748B] uppercase tracking-wider">VRAM</span>
+                    <span class="text-[10px] text-[#64748B] uppercase tracking-wider" data-i18n="engines.vram_short">VRAM</span>
                   </div>
                   <div class="flex items-baseline justify-between gap-1">
                     <span id="rocm-gtt-val" class="font-semibold text-[#64748B]">0.0G</span>
-                    <span class="text-[10px] text-[#64748B] uppercase tracking-wider">GTT</span>
+                    <span class="gtt-help-tip cursor-help border-b border-dotted border-slate-500/60 text-[10px] text-[#64748B] uppercase tracking-wider" data-i18n="engines.gtt_short" title="Graphics Translation Table (table de traduction d'adresses graphiques IOMMU/GART). C'est le mécanisme qui permet au iGPU Radeon d'utiliser dynamiquement la mémoire système Linux (UMA — Unified Memory Architecture) comme s'il s'agissait de VRAM supplémentaire.">GTT</span>
                   </div>
                 </div>
                 <div class="border-t border-[#1E2638] pt-1 flex items-center justify-between gap-1 text-[10px] leading-tight">
-                  <span id="rocm-mem-label" class="uppercase tracking-wider text-[#64748B]" data-i18n="engines.pool_gtt">Pool GTT</span>
+                  <span id="rocm-mem-label" class="gtt-help-tip cursor-help border-b border-dotted border-slate-500/60 uppercase tracking-wider text-[#64748B]" data-i18n="engines.pool_gtt" title="Graphics Translation Table (table de traduction d'adresses graphiques IOMMU/GART). C'est le mécanisme qui permet au iGPU Radeon d'utiliser dynamiquement la mémoire système Linux (UMA — Unified Memory Architecture) comme s'il s'agissait de VRAM supplémentaire.">Pool GTT</span>
                   <span class="text-[#94A3B8] font-medium flex items-center gap-1">
                     <span id="rocm-active-val" class="hidden">0.0G</span>
                     <span id="rocm-status-suffix" data-i18n="engines.inactive_suffix">Inactif</span>
@@ -1259,7 +1506,7 @@
                 </div>
 
                 <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="toggleBatchDrawer()" class="group font-mono text-[11.5px] bg-[#090C12] hover:bg-[#111726] border border-[#243047] hover:border-fuchsia-500/60 px-2.5 py-0.5 rounded-md flex items-center gap-1.5 cursor-pointer transition tabular-nums" title="Cliquer pour déplier/replier le détail des requêtes actives">
+                  <button type="button" onclick="toggleBatchDrawer()" class="group font-mono text-[11.5px] bg-[#090C12] hover:bg-[#111726] border border-[#243047] hover:border-fuchsia-500/60 px-2.5 py-0.5 rounded-md flex items-center gap-1.5 cursor-pointer transition tabular-nums" data-i18n-title="engines.rocm_batch_tooltip" title="Cliquer pour déplier/replier le détail des requêtes actives">
                     <span id="rocm-heartbeat" class="heartbeat-dot hb-fuchsia inactive"></span>
                     <span id="rocm-batch-pill-text" class="text-slate-300">BATCH (0 req · 0 wait) ·</span>
                     <strong id="rocm-speed" class="text-white font-extrabold text-[11.5px]">0.0 t/s</strong>
@@ -1270,8 +1517,8 @@
 
               <div class="bg-[#0A0D14] border border-[#1B2436] rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 font-mono">
                 <div class="flex items-center gap-2.5">
-                  <span class="text-[11.5px] text-[#94A3B8] font-semibold cursor-help" data-i18n="engines.paged_cache_label" title="PagedAttention (vLLM) : réservoir de mémoire de contexte découpé en blocs dynamiques partagés entre toutes les requêtes simultanées sans fragmentation.">Cache Contexte (Paged) :</span>
-                  <div id="rocm-squares-10" class="sq-10-grid" title="Occupation du Cache Contexte PagedAttention (1 carré = 10%)"></div>
+                  <span class="text-[11.5px] text-[#94A3B8] font-semibold cursor-help" data-i18n="engines.paged_cache_label" data-i18n-title="engines.paged_cache_tooltip" title="PagedAttention (vLLM) : réservoir de mémoire de contexte découpé en blocs dynamiques partagés entre toutes les requêtes simultanées sans fragmentation.">Cache Contexte (Paged) :</span>
+                  <div id="rocm-squares-10" class="sq-10-grid" data-i18n-title="engines.rocm_squares_tooltip" title="Occupation du Cache Contexte PagedAttention (1 carré = 10%)"></div>
                 </div>
                 <div class="flex items-center tabular-nums">
                   <span id="rocm-paged-used-total" class="text-[11.5px] text-[#94A3B8] font-semibold">0.0 Go / 0.0 Go</span>
@@ -1372,7 +1619,7 @@
               <span class="absolute text-[12px] font-mono font-bold text-slate-300 tabular-nums" id="gtt-pct">24%</span>
             </div>
             <div class="space-y-0.5 font-mono">
-              <div class="text-[11px] uppercase text-slate-400"><span data-i18n="hardware.memory.gtt_uma">GTT UMA</span> [■□□□□]</div>
+              <div class="text-[11px] uppercase text-slate-400"><span class="gtt-help-tip cursor-help border-b border-dotted border-slate-500/60" data-i18n="hardware.memory.gtt_uma" title="Graphics Translation Table (table de traduction d'adresses graphiques IOMMU/GART). C'est le mécanisme qui permet au iGPU Radeon d'utiliser dynamiquement la mémoire système Linux (UMA — Unified Memory Architecture) comme s'il s'agissait de VRAM supplémentaire.">GTT UMA</span> [■□□□□]</div>
               <div class="text-xs font-bold text-white tabular-nums" id="gtt-val">26.7 / 112.0 <span class="text-[11px] text-slate-400 font-normal">Go</span></div>
               <div class="text-[11px] text-slate-300"><span data-i18n="hardware.memory.free">Libre</span>: <span id="gtt-free-val">85.3 Go</span></div>
             </div>
@@ -1388,11 +1635,11 @@
             <div class="flex flex-wrap items-center justify-between text-xs font-mono border-b border-white/5 pb-1.5">
               <div class="flex items-center space-x-2">
                 <span class="text-slate-400"><span data-i18n="hardware.compute.activity">Compute</span>:</span>
-                <span class="text-slate-100 font-bold tabular-nums">[■■■■■] GPU Busy <span id="hw-gpu-busy">94%</span></span>
+                <span class="text-slate-100 font-bold tabular-nums">[■■■■■] <span data-i18n="hardware.gpu_busy_label">GPU Busy</span> <span id="hw-gpu-busy">94%</span></span>
                 <span class="text-[12px] text-slate-400 tabular-nums">(<span id="hw-gpu-clock">2 450</span> MHz)</span>
               </div>
               <div class="text-slate-400 text-[12px]">
-                CPU Zen5: <strong id="hw-cpu-busy" class="text-slate-200 tabular-nums">12%</strong>
+                <span data-i18n="hardware.cpu_zen5_label">CPU Zen5:</span> <strong id="hw-cpu-busy" class="text-slate-200 tabular-nums">12%</strong>
               </div>
             </div>
 
@@ -1456,7 +1703,7 @@
         <span class="w-2 h-2 rounded-full bg-emerald-400/80 shrink-0" id="footer-daemon-dot"></span>
         <span>tokenwatcher-daemon · IPC /tmp/tokenwatcher_widget_state.json</span>
         <span class="text-slate-600">·</span>
-        <span>Polling: <strong class="text-slate-300" id="footer-polling-state">1.0s</strong></span>
+        <span><span data-i18n="footer.polling_label">Polling:</span> <strong class="text-slate-300" id="footer-polling-state">1.0s</strong></span>
       </div>
       <span id="footer-hw-summary" class="text-slate-400">AMD Strix Halo gfx1151 (Vulkan + ROCm 7.x)</span>
     </footer>
@@ -1479,6 +1726,7 @@
 
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
           <div id="ep-ai-time-badge" class="text-sm md:text-[15px] font-mono flex items-center gap-2 text-fuchsia-300 font-semibold cursor-help"
+            data-i18n-title="ep.ai_time_tooltip"
             title="Autonomie estimée d'inférence IA locale (Wh batterie restants ÷ puissance actuelle, ou ∞ sur secteur AC)">
             <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400 ring-1 ring-fuchsia-200/70 shrink-0" id="ep-ai-time-dot"></span>
             <span class="text-xs md:text-[13px] text-slate-300 font-medium" data-i18n="ep.remaining_ai_time">Temps d'IA Locale restant :</span>
@@ -1491,12 +1739,12 @@
             <button type="button" id="ep-btn-sim-toggle" onclick="epToggleSimulation()"
               class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer">
               <i id="ep-sim-icon" class="fa-solid fa-play text-[10px]"></i>
-              <span id="ep-sim-btn-label">Vider la batterie (600×)</span>
+              <span id="ep-sim-btn-label" data-i18n="ep.sim_drain_btn">Vider la batterie (600×)</span>
             </button>
             <button type="button" id="ep-btn-reset" onclick="epResetSimulation()"
               class="px-2.5 py-1.5 rounded-lg bg-[#0A0E16] hover:bg-[#171E2E] border border-[#1E2638] text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer">
               <i class="fa-solid fa-rotate-left text-[10px]"></i>
-              <span>Reset / Live</span>
+              <span data-i18n="ep.sim_reset_btn">Reset / Live</span>
             </button>
           </div>
         </div>
@@ -1720,14 +1968,14 @@
           <div class="flex items-center justify-between gap-2">
             <label for="ep-slider-speed" class="text-xs font-bold text-sky-400 flex items-center gap-2">
               <i class="fa-solid fa-faucet-drip"></i>
-              <span id="ep-lbl-ctrl1">1. Ouvrir le Robinet (Débit)</span>
+              <span id="ep-lbl-ctrl1" data-i18n="ep.ctrl.speed_lbl">1. Ouvrir le Robinet (Débit)</span>
             </label>
             <span id="ep-ctrl-speed-badge" class="text-xs font-extrabold text-white">42,0 tok/s</span>
           </div>
           <input id="ep-slider-speed" type="range" min="0" max="150" step="0.5" value="42.0" oninput="epOnControlChange()" />
           <div class="flex justify-between text-[10px] text-slate-500">
-            <span>0 tok/s (Repos)</span>
-            <span>150 tok/s (Max)</span>
+            <span data-i18n="ep.ctrl.speed_min">0 tok/s (Repos)</span>
+            <span data-i18n="ep.ctrl.speed_max">150 tok/s (Max)</span>
           </div>
         </div>
 
@@ -1736,21 +1984,15 @@
           <div class="flex items-center justify-between gap-2">
             <label for="ep-slider-power" class="text-xs font-bold text-amber-400 flex items-center gap-2">
               <i class="fa-solid fa-gauge-high"></i>
-              <span id="ep-lbl-ctrl2">2A. Régler la Conso (Watts)</span>
+              <span id="ep-lbl-ctrl2" data-i18n="ep.ctrl.power_lbl">2A. Régler la Conso (Watts)</span>
             </label>
             <span id="ep-ctrl-power-badge" class="text-xs font-extrabold text-white">38,0 W</span>
           </div>
           <input id="ep-slider-power" type="range" min="5" max="120" step="0.5" value="38.0" oninput="epOnControlChange()" />
           <div class="grid grid-cols-3 gap-1.5 text-[10px]">
-            <button type="button" id="ep-preset-idle" onclick="epApplyPreset('idle')" class="py-1 px-1.5 rounded bg-[#131926] hover:bg-[#1C2538] border border-[#243047] text-slate-300 hover:text-white transition cursor-pointer">
-              Repos · 12W
-            </button>
-            <button type="button" id="ep-preset-ia" onclick="epApplyPreset('ia')" class="py-1 px-1.5 rounded bg-[#1A2436] border border-sky-500/40 text-sky-300 font-bold transition cursor-pointer">
-              IA · 38W
-            </button>
-            <button type="button" id="ep-preset-max" onclick="epApplyPreset('max')" class="py-1 px-1.5 rounded bg-[#131926] hover:bg-[#1C2538] border border-[#243047] text-slate-300 hover:text-white transition cursor-pointer">
-              Max · 65W
-            </button>
+            <button type="button" id="ep-preset-idle" onclick="epApplyPreset('idle')" class="py-1 px-1.5 rounded bg-[#131926] hover:bg-[#1C2538] border border-[#243047] text-slate-300 hover:text-white transition cursor-pointer" data-i18n="ep.ctrl.preset_idle">Repos · 12W</button>
+            <button type="button" id="ep-preset-ia" onclick="epApplyPreset('ia')" class="py-1 px-1.5 rounded bg-[#1A2436] border border-sky-500/40 text-sky-300 font-bold transition cursor-pointer" data-i18n="ep.ctrl.preset_ia">IA · 38W</button>
+            <button type="button" id="ep-preset-max" onclick="epApplyPreset('max')" class="py-1 px-1.5 rounded bg-[#131926] hover:bg-[#1C2538] border border-[#243047] text-slate-300 hover:text-white transition cursor-pointer" data-i18n="ep.ctrl.preset_max">Max · 65W</button>
           </div>
         </div>
 
@@ -1759,16 +2001,16 @@
           <div class="flex items-center justify-between gap-2">
             <label for="ep-slider-energy" class="text-xs font-bold text-slate-200 flex items-center gap-2">
               <i id="ep-ctrl-source-icon" class="fa-solid fa-battery-three-quarters text-emerald-400"></i>
-              <span id="ep-lbl-ctrl3">2B. Source Énergie</span>
+              <span id="ep-lbl-ctrl3" data-i18n="ep.ctrl.source_lbl">2B. Source Énergie</span>
             </label>
             <div class="flex items-center bg-[#131926] border border-[#243047] rounded-md p-0.5 text-[10px]">
               <button type="button" id="ep-btn-mode-bat" onclick="epSetPowerSource('battery', true)"
                 class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold transition cursor-pointer">
-                <i class="fa-solid fa-battery-three-quarters mr-1"></i>Batterie
+                <i class="fa-solid fa-battery-three-quarters mr-1"></i><span data-i18n="ep.ctrl.bat_btn">Batterie</span>
               </button>
               <button type="button" id="ep-btn-mode-ac" onclick="epSetPowerSource('ac', true)"
                 class="px-2 py-0.5 rounded text-slate-400 hover:text-white font-semibold transition cursor-pointer">
-                <i class="fa-solid fa-plug mr-1"></i>Secteur AC
+                <i class="fa-solid fa-plug mr-1"></i><span data-i18n="ep.ctrl.ac_btn">Secteur AC</span>
               </button>
             </div>
           </div>
@@ -1793,13 +2035,128 @@
     </section>
   </main>
 
+  <!-- MODALE D'AIDE CONTEXTUELLE — JAUGE DE L'USAGE DES TOKENS (LOCAL & CLOUD) -->
+  <div id="token-help-backdrop" class="token-help-backdrop" onclick="handleBackdropClick(event)">
+    <div id="token-help-modal" class="token-help-modal" data-tier="local" role="dialog" aria-modal="true" aria-labelledby="token-help-modal-title">
+      <div class="token-help-header">
+        <div class="token-help-title-group">
+          <h3 id="token-help-modal-title" class="help-accent-text" data-i18n="help_modal.title">Explication de la Jauge de l'Usage des Tokens</h3>
+          <p data-i18n="help_modal.subtitle">Radiographie visuelle de la mémoire de travail active du modèle.</p>
+        </div>
+        <button type="button" class="token-help-close" onclick="closeTokenHelpModal()" data-i18n-title="help_modal.close_tooltip" title="Fermer" aria-label="Close">✕</button>
+      </div>
+
+      <div class="token-help-body">
+        <!-- Jauge Démo 10 carrés (Camaïeu 4 niveaux Bleu / Ambre aligné sur le widget) -->
+        <div class="demo-gauge-container">
+          <div class="demo-gauge-grid" aria-hidden="true">
+            <!-- 3 KV Cache -->
+            <div class="demo-square sq-kv"></div>
+            <div class="demo-square sq-kv"></div>
+            <div class="demo-square sq-kv"></div>
+            <!-- 2 Prompt In -->
+            <div class="demo-square sq-prompt"></div>
+            <div class="demo-square sq-prompt"></div>
+            <!-- 2 Code/Text Out -->
+            <div class="demo-square sq-out"></div>
+            <div class="demo-square sq-out"></div>
+            <!-- 1 Rsn/Thought -->
+            <div class="demo-square sq-thought"></div>
+            <!-- 2 Headroom Libre -->
+            <div class="demo-square sq-free"></div>
+            <div class="demo-square sq-free"></div>
+          </div>
+
+          <div class="demo-legend">
+            <div class="demo-legend-item"><div class="demo-legend-dot sq-kv"></div><span data-i18n="help_modal.legend.kv">KV Cache</span></div>
+            <div class="demo-legend-item"><div class="demo-legend-dot sq-prompt"></div><span data-i18n="help_modal.legend.prompt">Prompt In</span></div>
+            <div class="demo-legend-item"><div class="demo-legend-dot sq-out"></div><span data-i18n="help_modal.legend.out">Code / Text Out</span></div>
+            <div class="demo-legend-item"><div class="demo-legend-dot sq-thought"></div><span data-i18n="help_modal.legend.thought">Rsn / Thought</span></div>
+            <div class="demo-legend-item"><div class="demo-legend-dot sq-free"></div><span data-i18n="help_modal.legend.free">Headroom Libre</span></div>
+          </div>
+        </div>
+
+        <!-- Section 1 -->
+        <div class="help-section">
+          <h4 class="help-section-title" data-i18n="help_modal.section1.title">1. Le concept global : Répartition de l'usage des Tokens pour cette requête</h4>
+          <p class="help-section-text" data-i18n="help_modal.section1.desc">La Jauge est une radiographie visuelle de la fenêtre de mémoire active (Context Window) du modèle. Plutôt que d'afficher un simple compteur global de remplissage, elle décompose la mémoire de travail en 4 segments colorés selon la nature et le coût de calcul de chaque type de token, complétés par l'espace encore disponible.</p>
+        </div>
+
+        <!-- Section 2 -->
+        <div class="help-section">
+          <h4 class="help-section-title" data-i18n="help_modal.section2.title">2. Les indicateurs de la Jauge de l'Usage des Tokens</h4>
+          <ul class="help-item-list">
+            <li class="help-item item-kv">
+              <div class="help-item-header" data-i18n="help_modal.section2.kv.title">KV Cache — Taille du cache réutilisé :</div>
+              <div class="help-item-desc">
+                <p><strong data-i18n="help_modal.labels.concept">Concept :</strong> <span data-i18n="help_modal.section2.kv.concept">Représente la portion du contexte déjà analysée lors des tours précédents et conservée en mémoire GPU grâce au préfixe commun.</span></p>
+                <p><strong data-i18n="help_modal.labels.interest">Intérêt :</strong> <span data-i18n="help_modal.section2.kv.interest">Ces tokens sont réutilisés instantanément sans être recalculés (Prompt Processing), ce qui réduit drastiquement le temps d'attente avant le premier mot (TTFT) et la consommation énergétique.</span></p>
+              </div>
+            </li>
+
+            <li class="help-item item-prompt">
+              <div class="help-item-header" data-i18n="help_modal.section2.prompt.title">Prompt In — Nouvelles instructions ingérées :</div>
+              <div class="help-item-desc">
+                <p><strong data-i18n="help_modal.labels.concept">Concept :</strong> <span data-i18n="help_modal.section2.prompt.concept">Représente les nouveaux tokens envoyés au modèle lors de l'échange en cours (ta dernière question, un nouveau fichier lu ou le résultat d'un outil) qui ne figuraient pas encore dans le cache.</span></p>
+                <p><strong data-i18n="help_modal.labels.interest">Intérêt :</strong> <span data-i18n="help_modal.section2.prompt.interest">Indique le volume réel de nouvelles données que le moteur doit lire et encoder à ce tour précis.</span></p>
+              </div>
+            </li>
+
+            <li class="help-item item-out">
+              <div class="help-item-header" data-i18n="help_modal.section2.out.title">Code / Text Out — Réponse générée :</div>
+              <div class="help-item-desc">
+                <p><strong data-i18n="help_modal.labels.concept">Concept :</strong> <span data-i18n="help_modal.section2.out.concept">Représente les tokens produits en sortie par le modèle pour formuler sa réponse finale ou écrire du code.</span></p>
+                <p><strong data-i18n="help_modal.labels.interest">Intérêt :</strong> <span data-i18n="help_modal.section2.out.interest">Correspond à la phase de génération pure (Token Generation), la plus dépendante de la bande passante mémoire du GPU.</span></p>
+              </div>
+            </li>
+
+            <li class="help-item item-thought">
+              <div class="help-item-header" data-i18n="help_modal.section2.thought.title">Rsn / Thought — Réflexion interne :</div>
+              <div class="help-item-desc">
+                <p><strong data-i18n="help_modal.labels.concept">Concept :</strong> <span data-i18n="help_modal.section2.thought.concept">Représente les tokens générés silencieusement par les modèles de raisonnement (entre les balises de pensée) avant de rédiger la réponse visible.</span></p>
+                <p><strong data-i18n="help_modal.labels.interest">Intérêt :</strong> <span data-i18n="help_modal.section2.thought.interest">Permet de mesurer l'effort de réflexion du modèle et de repérer immédiatement une éventuelle boucle de raisonnement infinie qui consommerait du temps et du contexte inutilement.</span></p>
+              </div>
+            </li>
+
+            <li class="help-item item-free">
+              <div class="help-item-header" data-i18n="help_modal.section2.free.title">Headroom Libre — Marge de sécurité :</div>
+              <div class="help-item-desc">
+                <p><strong data-i18n="help_modal.labels.concept">Concept :</strong> <span data-i18n="help_modal.section2.free.concept">Représente la capacité restante avant d'atteindre le plafond maximal de la fenêtre de contexte configurée.</span></p>
+                <p><strong data-i18n="help_modal.labels.interest">Intérêt :</strong> <span data-i18n="help_modal.section2.free.interest">Prévient le risque de dépassement (Context Overflow), qui forcerait le moteur à tronquer le début de la conversation ou à invalider une partie du KV Cache.</span></p>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Section 3 -->
+        <div class="help-section">
+          <h4 class="help-section-title" data-i18n="help_modal.section3.title">3. Les indicateurs de contrôle</h4>
+          <ul class="help-item-list">
+            <li class="help-item">
+              <div class="help-item-header" data-i18n="help_modal.section3.hit.title">KV Cache Hit (%) :</div>
+              <div class="help-item-desc" data-i18n="help_modal.section3.hit.desc">Mesure l'efficacité du cache en indiquant la proportion du prompt actuel qui a pu être servie directement depuis la mémoire sans recalcul. Un taux élevé garantit une réactivité maximale.</div>
+            </li>
+            <li class="help-item">
+              <div class="help-item-header" data-i18n="help_modal.section3.overflow.title">Statut d'Overflow ([OK · Zéro Overflow]) :</div>
+              <div class="help-item-desc" data-i18n="help_modal.section3.overflow.desc">Témoin de sécurité confirmant que la somme des 4 segments reste dans les limites de la fenêtre de contexte allouée au serveur d'inférence.</div>
+            </li>
+            <li class="help-item">
+              <div class="help-item-header" data-i18n="help_modal.section3.loop.title">Détecteur de Boucle Thought (StopTokens Actifs) :</div>
+              <div class="help-item-desc" data-i18n="help_modal.section3.loop.desc">Garde-fou surveillant la proportion de tokens de réflexion par rapport à la réponse finale et vérifiant que les balises d'arrêt du modèle sont bien reconnues pour éviter qu'il ne raisonne sans fin.</div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST FEEDBACK FLOATING NOTIFICATION (NEUTRE) -->
   <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 glass-card px-4 py-2.5 rounded-xl border border-slate-500/50 text-slate-100 text-xs font-mono shadow-2xl flex items-center gap-2 pointer-events-none">
     <i class="fa-solid fa-circle-info text-slate-300"></i>
     <span id="toast-msg">Action effectuée</span>
   </div>
 
-  <!-- ==================== JAVASCRIPT ROBUSTE V4.2.6 ==================== -->
+  <!-- ==================== JAVASCRIPT ROBUSTE V4.2.8 ==================== -->
   <script>
     const isPreprod = new URLSearchParams(window.location.search).get('mode') === 'preprod';
     let verboseMode = isPreprod;
@@ -1808,7 +2165,7 @@
     const DEFAULT_I18N = {
       fr: {
         "header.title": "TOKENWATCHER",
-        "header.version_badge": "V4.2.6 MULTI-ENGINE",
+        "header.version_badge": "V4.2.8 MULTI-ENGINE",
         "header.live_badge": "LIVE",
         "header.offline_badge": "OFFLINE",
         "header.verbose_tooltip": "Aide / Mode Verbose : afficher ou masquer les détails étendus (identique à --preprod)",
@@ -1875,7 +2232,7 @@
         "session.active_task_label": "Tâche active :",
         "session.thought_detector_label": "Détecteur Boucle Thought:",
         "session.thought_detector_state": "[OK · StopTokens Actifs]",
-        "context.title": "Anatomie du Contexte (Context DNA) :",
+        "context.title": "Jauge de l'Usage des Tokens :",
         "context.free_suffix": "Headroom libre",
         "context.overflow_ok": "[OK · Zéro Overflow]",
         "context.kv_label": "KV Cache:",
@@ -1914,6 +2271,7 @@
         "hardware.energy_label": "Énergie GFX",
         "hardware.memory.vram_dedicated": "VRAM Dédiée",
         "hardware.memory.gtt_uma": "GTT UMA",
+        "hardware.memory.gtt_tooltip": "Graphics Translation Table (table de traduction d'adresses graphiques IOMMU/GART). C'est le mécanisme qui permet au iGPU Radeon d'utiliser dynamiquement la mémoire système Linux (UMA — Unified Memory Architecture) comme s'il s'agissait de VRAM supplémentaire.",
         "hardware.memory.free": "Libre",
         "hardware.memory.sum_label": "Somme VRAM + GTT",
         "hardware.memory.os_display": "OS",
@@ -1938,7 +2296,7 @@
         "cloud.cumul_win_24h": "1D",
         "cloud.cumul_tooltip": "Cumul Cloud ({win}) : {exact} tok sur {sess} session(s) · TPM 60s : {pct}%",
         "local.cumul_tooltip": "Cumul Local ({win}) : {exact} tok sur {sess} session(s) · KV Context : {pct}%",
-        "cloud.metrics.tpm_sliding": "TPM Glissant (60s)",
+        "cloud.metrics.tpm_sliding": "TokPerMin Glissant (60s)",
         "cloud.metrics.rpm": "Requêtes RPM",
         "cloud.metrics.total_tokens": "Cumul Cloud",
         "cloud.metrics.headroom": "Headroom libre",
@@ -1961,7 +2319,7 @@
         "cloud.detail_hide": "masquer",
         "cloud.detail_header_multiday": "Total tokens depuis l’ouverture de cette session multi-jours ({since})",
         "cloud.detail_header_single": "Total tokens depuis l’ouverture de cette session ({since})",
-        "cloud.detail_dna_label": "Anatomie Tokens (Context DNA) :",
+        "cloud.detail_dna_label": "Jauge de l'Usage des Tokens :",
         "cloud.detail_dna_tooltip": "Répartition sur 10 carrés en camaïeu du plus foncé au plus clair : Cache Read · Input · Output · Reasoning",
         "cloud.detail_cache_label": "cache_read_tokens (Cache serveur relu)",
         "cloud.detail_cache_desc": "historique de conversation réutilisé à chaque tour sans recalcul complet.",
@@ -2001,11 +2359,162 @@
         "efficiency.popover_bench_3": "Modèles compacts / Vulkan / NPU : 1.50+ tok/J (palier ULTRA)",
         "efficiency.popover_close": "Fermer",
         "hardware.battery.no_battery": "Sans batterie · Workstation (Secteur AC)",
-        "hardware.battery.ac_power": "Secteur AC"
+        "hardware.battery.ac_power": "Secteur AC",
+        "header.configs_tooltip": "Inspecter les ports et la configuration active (lecture seule)",
+        "header.lang_tooltip": "Basculer Français / English",
+        "header.pause_tooltip": "Mettre en pause ou relancer le polling 1.0s",
+        "hud.ctx_prefix": "CTX:",
+        "footer.polling_label": "Polling:",
+        "config_modal.badge": "CONFIG / TOKENWATCHER.YAML",
+        "config_modal.title": "ENDPOINTS & PROFILS DÉTECTÉS (LECTURE SEULE)",
+        "config_modal.desc_1": "Valeurs actives chargées par le démon depuis ",
+        "config_modal.desc_2": " et les sondes système. Pour modifier un paramètre (ports, quotas, calibration repos), éditez ",
+        "config_modal.desc_3": " puis redémarrez ",
+        "config_modal.card_proxy": "Proxy OpenCode",
+        "config_modal.card_vulkan": "Lemonade Vulkan",
+        "config_modal.card_rocm": "vLLM Engine ROCm",
+        "config_modal.card_webui": "OpenWebUI",
+        "config_modal.card_health": "Lemonade Health",
+        "config_modal.card_ollama": "Ollama Local",
+        "config_modal.hw_detected": "Matériel Détecté (sysfs / /proc)",
+        "config_modal.hermes_quotas": "Profil Hermes & Quotas (state.db)",
+        "config_modal.readonly_footer": "Mode inspection lecture seule",
+        "config_modal.close_btn": "Fermer",
+        "cloud.cumul_window_tooltip": "Fenêtre de cumul des sessions Cloud (1H / 4H / 1D)",
+        "cloud.tpm_squares_tooltip": "Occupation du Quota TokPerMin Glissant 60s (1 carré = 10%)",
+        "cloud.metrics.avg_req": "Moy/Req:",
+        "cloud.metrics.avg_req_sub": "(Historique + tools)",
+        "cloud.summary_warn_fmt": "[WARN 429] TPM {pct}% · RPD {cur}/{max}",
+        "cloud.summary_ok_fmt": "TPM {pct}% · RPD {cur}/{max}",
+        "local.status_online": "ONLINE",
+        "local.status_offline": "OFFLINE",
+        "local.cumul_window_tooltip": "Fenêtre de cumul des sessions Locales (1H / 4H / 1D)",
+        "local.pp_label": "PP (Prefill Speed)",
+        "local.ttft_label": "Latence TTFT",
+        "local.tuning_flags_title": "Flags Fine-Tuning & Runtime Détectés",
+        "local.zero_hardcode_badge": "Zero-Hardcode",
+        "local.cfg.engine": "Moteur",
+        "local.cfg.model": "Modèle",
+        "local.cfg.quant": "Quant",
+        "local.cfg.source": "Source",
+        "local.cfg.pid_port": "PID / Port",
+        "local.cfg.context": "Contexte",
+        "local.cfg.slots_ngl": "Slots / NGL",
+        "local.cfg.kv_cache": "Cache KV",
+        "local.cfg.flash_attn": "FlashAttn",
+        "local.cfg.batch_reuse": "Batch / Reuse",
+        "local.summary_warn_fmt": "[WARN CTX] {spd} t/s · KV {pct}% ({used}k/{max}k)",
+        "local.summary_ok_fmt": "{spd} t/s · KV {pct}% ({used}k/{max}k)",
+        "engines.vram_short": "VRAM",
+        "engines.gtt_short": "GTT",
+        "engines.vulkan_squares_tooltip": "Occupation du KV Slot (1 carré = 10%)",
+        "engines.rocm_batch_tooltip": "Cliquer pour déplier/replier le détail des requêtes actives",
+        "engines.paged_cache_tooltip": "PagedAttention (vLLM) : réservoir de mémoire de contexte découpé en blocs dynamiques partagés entre toutes les requêtes simultanées sans fragmentation.",
+        "engines.rocm_squares_tooltip": "Occupation du Cache Contexte PagedAttention (1 carré = 10%)",
+        "memory.unit_gb": "Go",
+        "memory.summary_crit_fmt": "[CRIT GTT {gtt_pct}%] APU {tot} {unit} · IA {ai} {unit} · {vram}G VRAM + {gtt}G GTT · Libre {free} {unit}",
+        "memory.summary_ok_fmt": "APU {tot} {unit} · IA {ai} {unit} ({ai_pct}%) · {vram}G VRAM + {gtt}G GTT · Libre {free} {unit}",
+        "hardware.offload_fmt": "Offload GPU: {pct}%",
+        "hardware.gpu_busy_label": "GPU Busy",
+        "hardware.cpu_zen5_label": "CPU Zen5:",
+        "hardware.summary_fmt": "GPU {gpu}% · Edge {edge}°C [{st}] · SoC {soc}°C · {w} W",
+        "ep.ai_time_tooltip": "Autonomie estimée d'inférence IA locale (Wh batterie restants ÷ puissance actuelle, ou ∞ sur secteur AC)",
+        "ep.mode_live": "LIVE IPC",
+        "ep.mode_sim": "SIMULATION PREPROD",
+        "ep.sim_drain_btn": "Vider la batterie (600×)",
+        "ep.sim_pause_btn": "Pause (600×)",
+        "ep.sim_reset_btn": "Reset / Live",
+        "ep.svg.col1_title": "1. DÉBIT EN TOKENS",
+        "ep.svg.col1_sub": "Vitesse de sortie des mots (tok/s)",
+        "ep.svg.col1_foot": "Flux de tokens générés",
+        "ep.svg.valve_fmt": "Ouverture robinet : {pct}%",
+        "ep.svg.col2_title": "2. PUISSANCE & BATTERIE / AC",
+        "ep.svg.col2_sub": "Conso instantanée (W) tirée de la source (Wh)",
+        "ep.svg.power_hdr": "PUISSANCE INSTANTANÉE (Conso)",
+        "ep.svg.power_jps_fmt": "= {w} Joules / seconde",
+        "ep.svg.ac_title": "ALIMENTATION SECTEUR (AC)",
+        "ep.svg.ac_inside_fmt": "⚡ SECTEUR AC ({pct}%)",
+        "ep.svg.ac_plugged": "Secteur AC · Branché",
+        "ep.svg.ac_reserve_fmt": "Réserve continue (Batt {wh} Wh)",
+        "ep.svg.ac_unlimited": "Réserve illimitée sur secteur",
+        "ep.svg.bat_title": "BATTERIE (ÉNERGIE STOCKÉE)",
+        "ep.svg.ai_time_ac": "Temps d'IA Locale restant : ∞",
+        "ep.svg.ai_time_bat_fmt": "Temps d'IA Locale restant : {min} min",
+        "ep.svg.col3_title": "3. RENDEMENT (tok / J)",
+        "ep.svg.col3_sub": "Tokens obtenus par Joule dépensé",
+        "ep.svg.formula_hdr": "Débit (tok/s) ÷ Conso (J/s)",
+        "ep.svg.eff_unit": "tokens / Joule",
+        "ep.svg.reservoir_hdr": "CAPACITÉ TOTALE DU RÉSERVOIR",
+        "ep.svg.eff_idle": "Repos (0 tok/s)",
+        "ep.svg.eff_excellent": "Excellente Efficacité",
+        "ep.svg.eff_good": "Bonne Efficacité",
+        "ep.svg.eff_moderate": "Efficacité Modérée",
+        "ep.svg.eff_heavy": "Modèle Dense / Haute Conso",
+        "ep.svg.total_ac": "∞ (Sur secteur AC)",
+        "ep.svg.total_idle": "0 tokens (Repos)",
+        "ep.svg.total_calc_ac_fmt": "{spd} tok/s en continu",
+        "ep.ctrl.speed_lbl": "1. Ouvrir le Robinet (Débit)",
+        "ep.ctrl.speed_min": "0 tok/s (Repos)",
+        "ep.ctrl.speed_max": "150 tok/s (Max)",
+        "ep.ctrl.power_lbl": "2A. Régler la Conso (Watts)",
+        "ep.ctrl.preset_idle": "Repos · 12W",
+        "ep.ctrl.preset_ia": "IA · 38W",
+        "ep.ctrl.preset_max": "Max · 65W",
+        "ep.ctrl.source_lbl": "2B. Source Énergie",
+        "ep.ctrl.bat_btn": "Batterie",
+        "ep.ctrl.ac_btn": "Secteur AC",
+        "ep.ctrl.ac_badge_fmt": "Secteur AC ({pct}%)",
+        "ep.ctrl.ac_continuous": "Alimentation continue",
+        "toast.cli_copied": "📋 CLI copié",
+        "toast.verbose_on": "ℹ️ Mode Verbose activé",
+        "toast.verbose_off": "Mode compact standard",
+        "toast.polling_on": "Polling temps réel actif (1.0s)",
+        "toast.polling_off": "Polling en pause",
+        "toast.view_hud": "Mode Pill HUD activé",
+        "toast.view_silicium": "Focus Silicium AMD",
+        "toast.view_cockpit": "Cockpit complet affiché",
+        "toast.ep_reset": "Parité Énergie resynchronisée sur IPC Live",
+        "context.help_badge": "ⓘ Aide",
+        "context.help_tooltip": "Ouvrir l'explication de la jauge de l'usage des tokens",
+        "help_modal.close_tooltip": "Fermer",
+        "help_modal.title": "Explication de la Jauge de l'Usage des Tokens",
+        "help_modal.subtitle": "Radiographie visuelle de la mémoire de travail active du modèle.",
+        "help_modal.labels.concept": "Concept :",
+        "help_modal.labels.interest": "Intérêt :",
+        "help_modal.legend.kv": "KV Cache",
+        "help_modal.legend.prompt": "Prompt In",
+        "help_modal.legend.out": "Code / Text Out",
+        "help_modal.legend.thought": "Rsn / Thought",
+        "help_modal.legend.free": "Headroom Libre",
+        "help_modal.section1.title": "1. Le concept global : Répartition de l'usage des Tokens pour cette requête",
+        "help_modal.section1.desc": "La Jauge est une radiographie visuelle de la fenêtre de mémoire active (Context Window) du modèle. Plutôt que d'afficher un simple compteur global de remplissage, elle décompose la mémoire de travail en 4 segments colorés selon la nature et le coût de calcul de chaque type de token, complétés par l'espace encore disponible.",
+        "help_modal.section2.title": "2. Les indicateurs de la Jauge de l'Usage des Tokens",
+        "help_modal.section2.kv.title": "KV Cache — Taille du cache réutilisé :",
+        "help_modal.section2.kv.concept": "Représente la portion du contexte déjà analysée lors des tours précédents et conservée en mémoire GPU grâce au préfixe commun.",
+        "help_modal.section2.kv.interest": "Ces tokens sont réutilisés instantanément sans être recalculés (Prompt Processing), ce qui réduit drastiquement le temps d'attente avant le premier mot (TTFT) et la consommation énergétique.",
+        "help_modal.section2.prompt.title": "Prompt In — Nouvelles instructions ingérées :",
+        "help_modal.section2.prompt.concept": "Représente les nouveaux tokens envoyés au modèle lors de l'échange en cours (ta dernière question, un nouveau fichier lu ou le résultat d'un outil) qui ne figuraient pas encore dans le cache.",
+        "help_modal.section2.prompt.interest": "Indique le volume réel de nouvelles données que le moteur doit lire et encoder à ce tour précis.",
+        "help_modal.section2.out.title": "Code / Text Out — Réponse générée :",
+        "help_modal.section2.out.concept": "Représente les tokens produits en sortie par le modèle pour formuler sa réponse finale ou écrire du code.",
+        "help_modal.section2.out.interest": "Correspond à la phase de génération pure (Token Generation), la plus dépendante de la bande passante mémoire du GPU.",
+        "help_modal.section2.thought.title": "Rsn / Thought — Réflexion interne :",
+        "help_modal.section2.thought.concept": "Représente les tokens générés silencieusement par les modèles de raisonnement (entre les balises de pensée) avant de rédiger la réponse visible.",
+        "help_modal.section2.thought.interest": "Permet de mesurer l'effort de réflexion du modèle et de repérer immédiatement une éventuelle boucle de raisonnement infinie qui consommerait du temps et du contexte inutilement.",
+        "help_modal.section2.free.title": "Headroom Libre — Marge de sécurité :",
+        "help_modal.section2.free.concept": "Représente la capacité restante avant d'atteindre le plafond maximal de la fenêtre de contexte configurée.",
+        "help_modal.section2.free.interest": "Prévient le risque de dépassement (Context Overflow), qui forcerait le moteur à tronquer le début de la conversation ou à invalider une partie du KV Cache.",
+        "help_modal.section3.title": "3. Les indicateurs de contrôle",
+        "help_modal.section3.hit.title": "KV Cache Hit (%) :",
+        "help_modal.section3.hit.desc": "Mesure l'efficacité du cache en indiquant la proportion du prompt actuel qui a pu être servie directement depuis la mémoire sans recalcul. Un taux élevé garantit une réactivité maximale.",
+        "help_modal.section3.overflow.title": "Statut d'Overflow ([OK · Zéro Overflow]) :",
+        "help_modal.section3.overflow.desc": "Témoin de sécurité confirmant que la somme des 4 segments reste dans les limites de la fenêtre de contexte allouée au serveur d'inférence.",
+        "help_modal.section3.loop.title": "Détecteur de Boucle Thought (StopTokens Actifs) :",
+        "help_modal.section3.loop.desc": "Garde-fou surveillant la proportion de tokens de réflexion par rapport à la réponse finale et vérifiant que les balises d'arrêt du modèle sont bien reconnues pour éviter qu'il ne raisonne sans fin."
       },
       en: {
         "header.title": "TOKENWATCHER",
-        "header.version_badge": "V4.2.6 MULTI-ENGINE",
+        "header.version_badge": "V4.2.8 MULTI-ENGINE",
         "header.live_badge": "LIVE",
         "header.offline_badge": "OFFLINE",
         "header.verbose_tooltip": "Help / Verbose Mode: show or hide extended details (same as --preprod)",
@@ -2072,7 +2581,7 @@
         "session.active_task_label": "Active task:",
         "session.thought_detector_label": "Thought Loop Detector:",
         "session.thought_detector_state": "[OK · Active StopTokens]",
-        "context.title": "Context Anatomy (Context DNA):",
+        "context.title": "Token Usage Breakdown Bar:",
         "context.free_suffix": "Free headroom",
         "context.overflow_ok": "[OK · Zero Overflow]",
         "context.kv_label": "KV Cache:",
@@ -2111,6 +2620,7 @@
         "hardware.energy_label": "GFX Power",
         "hardware.memory.vram_dedicated": "Dedicated VRAM",
         "hardware.memory.gtt_uma": "UMA GTT",
+        "hardware.memory.gtt_tooltip": "Graphics Translation Table (IOMMU/GART graphics address translation table). This mechanism allows the Radeon iGPU to dynamically use Linux system memory (UMA — Unified Memory Architecture) as additional VRAM.",
         "hardware.memory.free": "Free",
         "hardware.memory.sum_label": "VRAM + GTT Sum",
         "hardware.memory.os_display": "OS",
@@ -2135,7 +2645,7 @@
         "cloud.cumul_win_24h": "1D",
         "cloud.cumul_tooltip": "Cloud Cumul ({win}): {exact} tok across {sess} session(s) · TPM 60s: {pct}%",
         "local.cumul_tooltip": "Local Cumul ({win}): {exact} tok across {sess} session(s) · KV Context: {pct}%",
-        "cloud.metrics.tpm_sliding": "Sliding TPM (60s)",
+        "cloud.metrics.tpm_sliding": "Sliding TokPerMin (60s)",
         "cloud.metrics.rpm": "RPM Requests",
         "cloud.metrics.total_tokens": "Cloud Total",
         "cloud.metrics.headroom": "Free Headroom",
@@ -2158,7 +2668,7 @@
         "cloud.detail_hide": "hide",
         "cloud.detail_header_multiday": "Total tokens since opening of this multi-day session ({since})",
         "cloud.detail_header_single": "Total tokens since opening of this session ({since})",
-        "cloud.detail_dna_label": "Token Anatomy (Context DNA):",
+        "cloud.detail_dna_label": "Token Usage Breakdown Bar:",
         "cloud.detail_dna_tooltip": "10-square monochrome gradient from darkest to lightest: Cache Read · Input · Output · Reasoning",
         "cloud.detail_cache_label": "cache_read_tokens (Server cache read)",
         "cloud.detail_cache_desc": "conversation history reused each turn without full recomputation.",
@@ -2198,7 +2708,158 @@
         "efficiency.popover_bench_3": "Compact models / Vulkan / NPU: 1.50+ tok/J (ULTRA tier)",
         "efficiency.popover_close": "Close",
         "hardware.battery.no_battery": "No battery · Workstation (AC Power)",
-        "hardware.battery.ac_power": "AC Power"
+        "hardware.battery.ac_power": "AC Power",
+        "header.configs_tooltip": "Inspect active ports and configuration (read-only)",
+        "header.lang_tooltip": "Switch Français / English",
+        "header.pause_tooltip": "Pause or resume 1.0s live polling",
+        "hud.ctx_prefix": "CTX:",
+        "footer.polling_label": "Polling:",
+        "config_modal.badge": "CONFIG / TOKENWATCHER.YAML",
+        "config_modal.title": "DETECTED ENDPOINTS & PROFILES (READ-ONLY)",
+        "config_modal.desc_1": "Active values loaded by the daemon from ",
+        "config_modal.desc_2": " and system probes. To change a parameter (ports, quotas, idle calibration), edit ",
+        "config_modal.desc_3": " then restart ",
+        "config_modal.card_proxy": "OpenCode Proxy",
+        "config_modal.card_vulkan": "Lemonade Vulkan",
+        "config_modal.card_rocm": "vLLM Engine ROCm",
+        "config_modal.card_webui": "OpenWebUI",
+        "config_modal.card_health": "Lemonade Health",
+        "config_modal.card_ollama": "Ollama Local",
+        "config_modal.hw_detected": "Detected Hardware (sysfs / /proc)",
+        "config_modal.hermes_quotas": "Hermes Profile & Quotas (state.db)",
+        "config_modal.readonly_footer": "Read-only inspection mode",
+        "config_modal.close_btn": "Close",
+        "cloud.cumul_window_tooltip": "Cloud sessions cumulative window (1H / 4H / 1D)",
+        "cloud.tpm_squares_tooltip": "Sliding 60s TokPerMin Quota usage (1 square = 10%)",
+        "cloud.metrics.avg_req": "Avg/Req:",
+        "cloud.metrics.avg_req_sub": "(History + tools)",
+        "cloud.summary_warn_fmt": "[WARN 429] TPM {pct}% · RPD {cur}/{max}",
+        "cloud.summary_ok_fmt": "TPM {pct}% · RPD {cur}/{max}",
+        "local.status_online": "ONLINE",
+        "local.status_offline": "OFFLINE",
+        "local.cumul_window_tooltip": "Local sessions cumulative window (1H / 4H / 1D)",
+        "local.pp_label": "PP (Prefill Speed)",
+        "local.ttft_label": "TTFT Latency",
+        "local.tuning_flags_title": "Detected Fine-Tuning & Runtime Flags",
+        "local.zero_hardcode_badge": "Zero-Hardcode",
+        "local.cfg.engine": "Engine",
+        "local.cfg.model": "Model",
+        "local.cfg.quant": "Quant",
+        "local.cfg.source": "Source",
+        "local.cfg.pid_port": "PID / Port",
+        "local.cfg.context": "Context",
+        "local.cfg.slots_ngl": "Slots / NGL",
+        "local.cfg.kv_cache": "KV Cache",
+        "local.cfg.flash_attn": "FlashAttn",
+        "local.cfg.batch_reuse": "Batch / Reuse",
+        "local.summary_warn_fmt": "[WARN CTX] {spd} t/s · KV {pct}% ({used}k/{max}k)",
+        "local.summary_ok_fmt": "{spd} t/s · KV {pct}% ({used}k/{max}k)",
+        "engines.vram_short": "VRAM",
+        "engines.gtt_short": "GTT",
+        "engines.vulkan_squares_tooltip": "KV Slot occupancy (1 square = 10%)",
+        "engines.rocm_batch_tooltip": "Click to expand/collapse active requests details",
+        "engines.paged_cache_tooltip": "PagedAttention (vLLM): context memory pool split into dynamic blocks shared across concurrent requests without fragmentation.",
+        "engines.rocm_squares_tooltip": "PagedAttention Context Cache occupancy (1 square = 10%)",
+        "memory.unit_gb": "GB",
+        "memory.summary_crit_fmt": "[CRIT GTT {gtt_pct}%] APU {tot} {unit} · AI {ai} {unit} · {vram}G VRAM + {gtt}G GTT · Free {free} {unit}",
+        "memory.summary_ok_fmt": "APU {tot} {unit} · AI {ai} {unit} ({ai_pct}%) · {vram}G VRAM + {gtt}G GTT · Free {free} {unit}",
+        "hardware.offload_fmt": "GPU Offload: {pct}%",
+        "hardware.gpu_busy_label": "GPU Busy",
+        "hardware.cpu_zen5_label": "CPU Zen5:",
+        "hardware.summary_fmt": "GPU {gpu}% · Edge {edge}°C [{st}] · SoC {soc}°C · {w} W",
+        "ep.ai_time_tooltip": "Estimated local AI inference runtime (remaining battery Wh ÷ current power draw, or ∞ on AC power)",
+        "ep.mode_live": "LIVE IPC",
+        "ep.mode_sim": "PREPROD SIMULATION",
+        "ep.sim_drain_btn": "Drain Battery (600×)",
+        "ep.sim_pause_btn": "Pause (600×)",
+        "ep.sim_reset_btn": "Reset / Live",
+        "ep.svg.col1_title": "1. TOKEN THROUGHPUT",
+        "ep.svg.col1_sub": "Output generation speed (tok/s)",
+        "ep.svg.col1_foot": "Generated token stream",
+        "ep.svg.valve_fmt": "Valve opening: {pct}%",
+        "ep.svg.col2_title": "2. POWER & BATTERY / AC",
+        "ep.svg.col2_sub": "Instant draw (W) from energy source (Wh)",
+        "ep.svg.power_hdr": "INSTANT POWER DRAW",
+        "ep.svg.power_jps_fmt": "= {w} Joules / second",
+        "ep.svg.ac_title": "AC MAINS POWER",
+        "ep.svg.ac_inside_fmt": "⚡ AC MAINS ({pct}%)",
+        "ep.svg.ac_plugged": "AC Mains · Plugged in",
+        "ep.svg.ac_reserve_fmt": "Continuous supply (Batt {wh} Wh)",
+        "ep.svg.ac_unlimited": "Unlimited AC supply",
+        "ep.svg.bat_title": "BATTERY (STORED ENERGY)",
+        "ep.svg.ai_time_ac": "Remaining Local AI Time: ∞",
+        "ep.svg.ai_time_bat_fmt": "Remaining Local AI Time: {min} min",
+        "ep.svg.col3_title": "3. EFFICIENCY (tok / J)",
+        "ep.svg.col3_sub": "Tokens generated per Joule spent",
+        "ep.svg.formula_hdr": "Speed (tok/s) ÷ Power (J/s)",
+        "ep.svg.eff_unit": "tokens / Joule",
+        "ep.svg.reservoir_hdr": "TOTAL TANK CAPACITY",
+        "ep.svg.eff_idle": "Idle (0 tok/s)",
+        "ep.svg.eff_excellent": "Excellent Efficiency",
+        "ep.svg.eff_good": "Good Efficiency",
+        "ep.svg.eff_moderate": "Moderate Efficiency",
+        "ep.svg.eff_heavy": "Baseline / Heavy Model",
+        "ep.svg.total_ac": "∞ (On AC Mains)",
+        "ep.svg.total_idle": "0 tokens (Idle)",
+        "ep.svg.total_calc_ac_fmt": "{spd} tok/s continuous",
+        "ep.ctrl.speed_lbl": "1. Open Valve (Throughput)",
+        "ep.ctrl.speed_min": "0 tok/s (Idle)",
+        "ep.ctrl.speed_max": "150 tok/s (Max)",
+        "ep.ctrl.power_lbl": "2A. Adjust Power Draw (Watts)",
+        "ep.ctrl.preset_idle": "Idle · 12W",
+        "ep.ctrl.preset_ia": "AI · 38W",
+        "ep.ctrl.preset_max": "Max · 65W",
+        "ep.ctrl.source_lbl": "2B. Power Source",
+        "ep.ctrl.bat_btn": "Battery",
+        "ep.ctrl.ac_btn": "AC Mains",
+        "ep.ctrl.ac_badge_fmt": "AC Power ({pct}%)",
+        "ep.ctrl.ac_continuous": "Continuous AC",
+        "toast.cli_copied": "📋 CLI copied",
+        "toast.verbose_on": "ℹ️ Verbose mode enabled",
+        "toast.verbose_off": "Standard compact mode",
+        "toast.polling_on": "Real-time polling active (1.0s)",
+        "toast.polling_off": "Polling paused",
+        "toast.view_hud": "Pill HUD mode enabled",
+        "toast.view_silicium": "AMD Silicon Focus",
+        "toast.view_cockpit": "Full cockpit displayed",
+        "toast.ep_reset": "Energy parity resynced to Live IPC",
+        "context.help_badge": "ⓘ Help",
+        "context.help_tooltip": "Open Token Usage Breakdown Bar guide",
+        "help_modal.close_tooltip": "Close",
+        "help_modal.title": "Token Usage Breakdown Bar Guide",
+        "help_modal.subtitle": "Visual X-ray of the model's active working memory.",
+        "help_modal.labels.concept": "Concept:",
+        "help_modal.labels.interest": "Benefit:",
+        "help_modal.legend.kv": "KV Cache",
+        "help_modal.legend.prompt": "Prompt In",
+        "help_modal.legend.out": "Code / Text Out",
+        "help_modal.legend.thought": "Rsn / Thought",
+        "help_modal.legend.free": "Free Headroom",
+        "help_modal.section1.title": "1. Global Concept: Token Usage Breakdown for this Request",
+        "help_modal.section1.desc": "The Gauge is a visual X-ray of the model's active Context Window. Rather than displaying a single total occupancy counter, it breaks down the working memory into 4 colored segments based on the nature and compute cost of each token type, supplemented by the remaining available space.",
+        "help_modal.section2.title": "2. Token Usage Breakdown Bar Indicators",
+        "help_modal.section2.kv.title": "KV Cache — Reused Cache Size:",
+        "help_modal.section2.kv.concept": "Represents the portion of the context already processed in previous turns and retained in GPU memory thanks to prefix matching.",
+        "help_modal.section2.kv.interest": "These tokens are reused instantly without reprocessing (Prompt Processing), drastically reducing Time To First Token (TTFT) and energy consumption.",
+        "help_modal.section2.prompt.title": "Prompt In — New Instructions Ingested:",
+        "help_modal.section2.prompt.concept": "Represents new tokens sent to the model in the current exchange (your latest prompt, a newly read file, or tool output) not yet present in cache.",
+        "help_modal.section2.prompt.interest": "Indicates the net volume of new data the engine must read and encode at this specific turn.",
+        "help_modal.section2.out.title": "Code / Text Out — Generated Response:",
+        "help_modal.section2.out.concept": "Represents output tokens produced by the model to construct its final text answer or write code.",
+        "help_modal.section2.out.interest": "Corresponds to the pure generation phase (Token Generation), highly dependent on GPU memory bandwidth.",
+        "help_modal.section2.thought.title": "Rsn / Thought — Internal Reasoning:",
+        "help_modal.section2.thought.concept": "Represents tokens generated silently by reasoning models (within thought tags) prior to writing the visible response.",
+        "help_modal.section2.thought.interest": "Measures the model's reasoning effort and immediately flags potential infinite reasoning loops consuming time and context needlessly.",
+        "help_modal.section2.free.title": "Free Headroom — Safety Margin:",
+        "help_modal.section2.free.concept": "Represents the remaining capacity before reaching the maximum configured context window limit.",
+        "help_modal.section2.free.interest": "Prevents Context Overflow risks, which would force the engine to truncate early conversation history or invalidate part of the KV Cache.",
+        "help_modal.section3.title": "3. Control & Safety Indicators",
+        "help_modal.section3.hit.title": "KV Cache Hit (%):",
+        "help_modal.section3.hit.desc": "Measures cache efficiency by showing the ratio of the current prompt served directly from memory without recalculation. A high rate guarantees optimal responsiveness.",
+        "help_modal.section3.overflow.title": "Overflow Status ([OK · Zero Overflow]):",
+        "help_modal.section3.overflow.desc": "Safety status confirming that the sum of all 4 segments remains safely within the context window limits allocated to the inference server.",
+        "help_modal.section3.loop.title": "Thought Loop Detector (Active StopTokens):",
+        "help_modal.section3.loop.desc": "Guardrail monitoring the ratio of reasoning tokens against final output while verifying stop sequence recognition to prevent endless thinking loops."
       }
     };
 
@@ -2382,7 +3043,7 @@
     function toggleVerboseMode() {
       verboseMode = !verboseMode;
       applyVerboseMode();
-      triggerToast(verboseMode ? 'ℹ️ Mode Verbose activé' : 'Mode compact standard');
+      triggerToast(t(verboseMode ? 'toast.verbose_on' : 'toast.verbose_off'));
     }
 
     async function loadExternalI18n() {
@@ -2445,6 +3106,10 @@
         if (el.children.length > 0) return;
         el.textContent = t(key);
       });
+      document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        const tKey = el.getAttribute('data-i18n-title');
+        if (tKey) el.title = t(tKey);
+      });
 
       document.getElementById('current-lang-label').textContent = currentLang.toUpperCase();
       updateDynamicLabels();
@@ -2453,6 +3118,7 @@
       renderCloudModelsBar();
       renderCloudSessionsList();
       renderLocalSessionsList();
+      renderLocalLlmConfigDrawer(lastIpcPayload?.session_hero?.local_model_config || null);
       renderExtraEngines();
       renderPipelineChain();
       renderGoldenEfficiency(lastIpcPayload?.hardware_amd || null);
@@ -2473,6 +3139,12 @@
       if (cloudSumEl) cloudSumEl.title = t('cloud.summary_tooltip');
       const genServGrp = document.getElementById('hdr-gen-serv-group');
       if (genServGrp) genServGrp.title = t('memory.gen_served_tooltip');
+      const gttTip = t('hardware.memory.gtt_tooltip');
+      document.querySelectorAll('.gtt-help-tip').forEach(el => {
+        el.title = gttTip;
+      });
+      const memSumEl = document.getElementById('hdr-memory-summary');
+      if (memSumEl) memSumEl.title = gttTip;
       const infTitleEl = document.getElementById('local-inference-block-title');
       if (infTitleEl) infTitleEl.textContent = t("inference.local.block_title");
       const heroBadge = document.getElementById('hero-backend-badge');
@@ -2669,7 +3341,7 @@
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(txt).catch(() => {});
       }
-      triggerToast('📋 CLI copié');
+      triggerToast(t('toast.cli_copied'));
     }
 
     function renderLocalLlmConfigDrawer(cfg) {
@@ -2684,23 +3356,24 @@
       const c = (cfg && typeof cfg === 'object') ? cfg : {};
       const isOnline = Boolean(c.online);
       if (offBanner) offBanner.classList.toggle('hidden', isOnline);
+      const unitGb = t('memory.unit_gb');
 
       const kvRow = (k, v) => `<div class="flex justify-between gap-2"><span class="text-slate-500">${escapeHtml(k)}:</span><span class="text-slate-200 truncate text-right" title="${escapeHtml(String(v ?? '--'))}">${escapeHtml(String(v ?? '--'))}</span></div>`;
       modCol.innerHTML = [
-        kvRow('Engine', c.engine || '--'),
-        kvRow('Model', c.model || '--'),
-        kvRow('Quant', c.quant || '--'),
-        kvRow('Source', c.checkpoint || '--'),
-        kvRow('PID / Port', `${c.pid || '--'} / :${c.port || '--'}`),
+        kvRow(t('local.cfg.engine'), c.engine || '--'),
+        kvRow(t('local.cfg.model'), c.model || '--'),
+        kvRow(t('local.cfg.quant'), c.quant || '--'),
+        kvRow(t('local.cfg.source'), c.checkpoint || '--'),
+        kvRow(t('local.cfg.pid_port'), `${c.pid || '--'} / :${c.port || '--'}`),
       ].join('');
 
-      const umaStr = c.uma_gb !== null && c.uma_gb !== undefined ? `${Number(c.uma_gb).toFixed(1)} Go` : '--';
+      const umaStr = c.uma_gb !== null && c.uma_gb !== undefined ? `${Number(c.uma_gb).toFixed(1)} ${unitGb}` : '--';
       rtCol.innerHTML = [
-        kvRow('Context', c.ctx_size ? Number(c.ctx_size).toLocaleString() : '--'),
-        kvRow('Slots / NGL', `${c.parallel_slots ?? '--'} / ${c.ngl ?? '--'}`),
-        kvRow('KV Cache', c.kv_cache || '--'),
-        kvRow('FlashAttn', c.flash_attn ? 'ON' : 'OFF'),
-        kvRow('Batch / Reuse', `${c.batch || '--'} · ${c.cache_reuse ?? '--'} · ${umaStr}`),
+        kvRow(t('local.cfg.context'), c.ctx_size ? Number(c.ctx_size).toLocaleString() : '--'),
+        kvRow(t('local.cfg.slots_ngl'), `${c.parallel_slots ?? '--'} / ${c.ngl ?? '--'}`),
+        kvRow(t('local.cfg.kv_cache'), c.kv_cache || '--'),
+        kvRow(t('local.cfg.flash_attn'), c.flash_attn ? 'ON' : 'OFF'),
+        kvRow(t('local.cfg.batch_reuse'), `${c.batch || '--'} · ${c.cache_reuse ?? '--'} · ${umaStr}`),
       ].join('');
 
       const sp = (c.sampling && typeof c.sampling === 'object') ? c.sampling : {};
@@ -2948,7 +3621,10 @@
         <div class="mt-2 bg-[#070A10] border ${borderCls} rounded-md p-3 space-y-2 font-mono">
           <div class="inline-flex flex-wrap items-center gap-2.5 bg-[#0A0D14] border ${pillBorderCls} rounded-md px-3 py-1.5 w-fit max-w-full">
             <span class="text-xs text-slate-200 font-semibold">${escapeHtml(t('cloud.detail_dna_label'))}</span>
-            <div class="sq-10-grid" title="${escapeHtml(t('cloud.detail_dna_tooltip'))}">${dnaSquaresHtml}</div>
+            <button type="button" class="token-help-trigger ${isAmber ? 'token-help-trigger--cloud' : 'token-help-trigger--local'}" onclick="event.stopPropagation(); openTokenHelpModal('${isAmber ? 'cloud' : 'local'}')" title="${escapeHtml(t('context.help_tooltip'))}">
+              <span>${escapeHtml(t('context.help_badge'))}</span>
+            </button>
+            <div class="sq-10-grid">${dnaSquaresHtml}</div>
           </div>
           <div class="space-y-1.5 pt-0.5">
             ${rowsHtml}
@@ -4452,7 +5128,7 @@
         if (hw.power_vector_3pt) state.powerVectorText = hw.power_vector_3pt;
 
         const offloadEl = document.getElementById('hw-offload-badge');
-        if (offloadEl) offloadEl.textContent = `Offload GPU: ${hw.offload_gpu_pct ?? 100}%`;
+        if (offloadEl) offloadEl.textContent = t('hardware.offload_fmt', { pct: hw.offload_gpu_pct ?? 100 });
 
         const vPct = Number(hw.vram_pct ?? 0);
         const vramPctEl = document.getElementById('vram-pct');
@@ -4728,7 +5404,7 @@
       );
       if (localStatusBadge) {
         const isLocOnline = Boolean(ipcLiveConnected && localEngineOnline);
-        localStatusBadge.textContent = isLocOnline ? 'ONLINE' : 'OFFLINE';
+        localStatusBadge.textContent = t(isLocOnline ? 'local.status_online' : 'local.status_offline');
         localStatusBadge.className = isLocOnline
           ? 'px-2 py-0.5 rounded text-xs font-mono font-bold tracking-wider uppercase bg-sky-500/20 text-sky-200 border border-sky-500/35 shrink-0'
           : 'px-2 py-0.5 rounded text-xs font-mono font-bold tracking-wider uppercase bg-slate-800/80 text-slate-400 border border-slate-600/45 shrink-0';
@@ -4830,10 +5506,10 @@
           : `${state.cloudRpdCeiling}`;
         cloudSumEl.title = t('cloud.summary_tooltip');
         if (tpmPct >= 85) {
-          cloudSumEl.textContent = `[WARN 429] TPM ${tpmPct}% · RPD ${state.cloudRpdCurrent}/${rpdMaxStr}`;
+          cloudSumEl.textContent = t('cloud.summary_warn_fmt', { pct: tpmPct, cur: state.cloudRpdCurrent, max: rpdMaxStr });
           cloudSumEl.className = 'tw-kpi-summary font-mono text-xs text-red-200 bg-red-500/20 border border-red-400/60 px-2.5 py-1 rounded-lg font-bold cursor-help';
         } else {
-          cloudSumEl.textContent = `TPM ${tpmPct}% · RPD ${state.cloudRpdCurrent}/${rpdMaxStr}`;
+          cloudSumEl.textContent = t('cloud.summary_ok_fmt', { pct: tpmPct, cur: state.cloudRpdCurrent, max: rpdMaxStr });
           cloudSumEl.className = 'tw-kpi-summary font-mono text-xs text-amber-200 bg-black/45 border border-amber-500/30 px-2.5 py-1 rounded-lg cursor-help';
         }
       }
@@ -4846,10 +5522,10 @@
         const maxK = (state.ctxMax / 1000).toFixed(1);
         const spd = Number(state.tgSpeed || 0).toFixed(1);
         if (ctxPct >= 85) {
-          locSumEl.textContent = `[WARN CTX] ${spd} t/s · KV ${ctxPct}% (${usedK}k/${maxK}k)`;
+          locSumEl.textContent = t('local.summary_warn_fmt', { spd, pct: ctxPct, used: usedK, max: maxK });
           locSumEl.className = 'tw-kpi-summary font-mono text-xs text-red-200 bg-red-500/20 border border-red-400/60 px-2.5 py-1 rounded-lg font-bold';
         } else {
-          locSumEl.textContent = `${spd} t/s · KV ${ctxPct}% (${usedK}k/${maxK}k)`;
+          locSumEl.textContent = t('local.summary_ok_fmt', { spd, pct: ctxPct, used: usedK, max: maxK });
           locSumEl.className = 'tw-kpi-summary font-mono text-xs text-sky-200 bg-black/45 border border-sky-500/30 px-2.5 py-1 rounded-lg';
         }
       }
@@ -4859,6 +5535,7 @@
       if (memSumEl) {
         const apu = lastIpcPayload?.apu_pool_128g || {};
         const hw = lastIpcPayload?.hardware_amd || {};
+        const unitGb = t('memory.unit_gb');
         const totalGb = apu.total_gb != null ? Number(apu.total_gb).toFixed(1) : (runtimeConfig.apu_total_gb || '--');
         const aiGb = Number(apu.total_ai_gb ?? apu.vulkan_gb ?? 0).toFixed(1);
         const aiPct = Number(apu.total_ai_pct ?? 0).toFixed(0);
@@ -4866,12 +5543,13 @@
         const vramU = Number(hw.vram_used_gb ?? 0).toFixed(1);
         const gttU = Number(hw.gtt_used_gb ?? 0).toFixed(1);
         const gttPct = Number(hw.gtt_pct ?? 0);
+        memSumEl.title = t('hardware.memory.gtt_tooltip');
         if (gttPct >= 90) {
-          memSumEl.textContent = `[CRIT GTT ${gttPct}%] APU ${totalGb} Go · IA ${aiGb} Go · ${vramU}G VRAM + ${gttU}G GTT · Libre ${freeGb} Go`;
-          memSumEl.className = 'tw-kpi-summary font-mono text-xs text-red-200 bg-red-500/20 border border-red-400/60 px-2.5 py-1 rounded-lg font-bold shrink-0';
+          memSumEl.textContent = t('memory.summary_crit_fmt', { gtt_pct: gttPct, tot: totalGb, ai: aiGb, vram: vramU, gtt: gttU, free: freeGb, unit: unitGb });
+          memSumEl.className = 'tw-kpi-summary font-mono text-xs text-red-200 bg-red-500/20 border border-red-400/60 px-2.5 py-1 rounded-lg font-bold shrink-0 cursor-help';
         } else {
-          memSumEl.textContent = `APU ${totalGb} Go · IA ${aiGb} Go (${aiPct}%) · ${vramU}G VRAM + ${gttU}G GTT · Libre ${freeGb} Go`;
-          memSumEl.className = 'tw-kpi-summary font-mono text-xs text-violet-200 bg-black/45 border border-violet-500/30 px-2.5 py-1 rounded-lg shrink-0';
+          memSumEl.textContent = t('memory.summary_ok_fmt', { tot: totalGb, ai: aiGb, ai_pct: aiPct, vram: vramU, gtt: gttU, free: freeGb, unit: unitGb });
+          memSumEl.className = 'tw-kpi-summary font-mono text-xs text-violet-200 bg-black/45 border border-violet-500/30 px-2.5 py-1 rounded-lg shrink-0 cursor-help';
         }
       }
 
@@ -4884,7 +5562,7 @@
         const socC = Number(hw.soc_tctl_temp_c ?? state.socTemp ?? 0);
         const watts = Number(hw.gfx_power_w ?? state.powerWatts ?? 0);
         const stTemp = hw.gpu_temp_status || (edgeC >= 85 ? 'CRIT' : (edgeC >= 65 ? 'WARN' : 'OK'));
-        hwSumEl.textContent = `GPU ${gpuB}% · Edge ${edgeC}°C [${stTemp}] · SoC ${socC}°C · ${watts} W`;
+        hwSumEl.textContent = t('hardware.summary_fmt', { gpu: gpuB, edge: edgeC, st: stTemp, soc: socC, w: watts });
         if (stTemp === 'CRIT' || edgeC >= 82) {
           hwSumEl.className = 'tw-kpi-summary font-mono text-xs text-red-200 bg-red-500/20 border border-red-400/60 px-2.5 py-1 rounded-lg font-bold';
         } else if (stTemp === 'WARN' || edgeC >= 72) {
@@ -5040,29 +5718,30 @@
       const modePill = document.getElementById('ep-mode-pill');
       if (modePill) {
         if (manualOverride || isSimulating) {
-          modePill.textContent = isSimulating ? 'SIM 600×' : 'SIMULATION';
-          modePill.className = (verboseMode ? '' : 'hidden ') + 'font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40';
+          modePill.textContent = t('ep.mode_sim');
+          modePill.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40';
         } else {
-          modePill.textContent = 'LIVE IPC';
+          modePill.textContent = t('ep.mode_live');
           modePill.className = (verboseMode ? '' : 'hidden ') + 'font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30';
         }
       }
 
-      // Localisation des titres SVG FR / EN
+      // Localisation des titres SVG via config/i18n_labels.json
       const setTxt = (id, val) => {
         const el = document.getElementById(id);
         if (el) el.textContent = val;
       };
-      setTxt('ep-svg-col1-title', isEn ? '1. TOKEN THROUGHPUT' : '1. DÉBIT EN TOKENS');
-      setTxt('ep-svg-col1-sub', isEn ? 'Output generation speed (tok/s)' : 'Vitesse de sortie des mots (tok/s)');
-      setTxt('ep-svg-col1-foot', isEn ? 'Generated token stream' : 'Flux de tokens générés');
-      setTxt('ep-svg-col2-title', isEn ? '2. POWER & BATTERY / AC' : '2. PUISSANCE & BATTERIE / AC');
-      setTxt('ep-svg-col2-sub', isEn ? 'Instant draw (W) from energy source (Wh)' : 'Conso instantanée (W) tirée de la source (Wh)');
-      setTxt('ep-svg-power-hdr', isEn ? 'INSTANT POWER DRAW' : 'PUISSANCE INSTANTANÉE (Conso)');
-      setTxt('ep-svg-col3-title', isEn ? '3. EFFICIENCY (tok / J)' : '3. RENDEMENT (tok / J)');
-      setTxt('ep-svg-col3-sub', isEn ? 'Tokens generated per Joule spent' : 'Tokens obtenus par Joule dépensé');
-      setTxt('ep-svg-formula-hdr', isEn ? 'Speed (tok/s) ÷ Power (J/s)' : 'Débit (tok/s) ÷ Conso (J/s)');
-      setTxt('ep-svg-reservoir-hdr', isEn ? 'TOTAL TANK CAPACITY' : 'CAPACITÉ TOTALE DU RÉSERVOIR');
+      setTxt('ep-svg-col1-title', t('ep.svg.col1_title'));
+      setTxt('ep-svg-col1-sub', t('ep.svg.col1_sub'));
+      setTxt('ep-svg-col1-foot', t('ep.svg.col1_foot'));
+      setTxt('ep-svg-col2-title', t('ep.svg.col2_title'));
+      setTxt('ep-svg-col2-sub', t('ep.svg.col2_sub'));
+      setTxt('ep-svg-power-hdr', t('ep.svg.power_hdr'));
+      setTxt('ep-svg-col3-title', t('ep.svg.col3_title'));
+      setTxt('ep-svg-col3-sub', t('ep.svg.col3_sub'));
+      setTxt('ep-svg-formula-hdr', t('ep.svg.formula_hdr'));
+      setTxt('ep-svg-eff-unit', t('ep.svg.eff_unit'));
+      setTxt('ep-svg-reservoir-hdr', t('ep.svg.reservoir_hdr'));
 
       const effTokPerJ = isFlowing ? (safeSpeed / safePower) : 0.0;
       const capWh = Math.max(1.0, maxTankWh || 69.6);
@@ -5079,10 +5758,10 @@
       setTxt('ep-ctrl-speed-badge', `${epFmtDec(safeSpeed, 1)} tok/s`);
       setTxt('ep-ctrl-power-badge', `${epFmtDec(safePower, 1)} W`);
       setTxt('ep-ctrl-energy-badge', isAC
-        ? (isEn ? `AC Power (${tankPct}%)` : `Secteur AC (${tankPct}%)`)
+        ? t('ep.ctrl.ac_badge_fmt', { pct: tankPct })
         : `${epFmtDec(energyWh, 1)} Wh (${tankPct}%)`);
       setTxt('ep-ctrl-joules-hint', isAC
-        ? (isEn ? 'Continuous AC' : 'Alimentation continue')
+        ? t('ep.ctrl.ac_continuous')
         : `${epFmtInt(energyJoules)} J`);
 
       // 1. Colonne Gauche : Robinet & Jet
@@ -5124,12 +5803,12 @@
       }
 
       setTxt('ep-svg-speed-val', `${epFmtDec(safeSpeed, 1)} tok/s`);
-      setTxt('ep-svg-speed-sub', isEn ? `Valve opening: ${tapPct}%` : `Ouverture robinet : ${tapPct}%`);
+      setTxt('ep-svg-speed-sub', t('ep.svg.valve_fmt', { pct: tapPct }));
 
       // 2. Colonne Centre Haut : Puissance (W)
       const powerRatio = Math.min(1, Math.max(0.05, safePower / 85));
       setTxt('ep-svg-power-val', `${epFmtDec(safePower, 1)} W`);
-      setTxt('ep-svg-power-jps', isEn ? `= ${epFmtDec(safePower, 1)} Joules / second` : `= ${epFmtDec(safePower, 1)} Joules / seconde`);
+      setTxt('ep-svg-power-jps', t('ep.svg.power_jps_fmt', { w: epFmtDec(safePower, 1) }));
 
       const pBarEl = document.getElementById('ep-svg-power-bar');
       let pColor = '#F59E0B';
@@ -5173,21 +5852,21 @@
       };
       const aiMinLeft = parseAiMin((!manualOverride && !isSimulating) ? epState.liveAiRuntime : null, autonomyHours);
       const localAiTimeLabel = isAC
-        ? (isEn ? 'Remaining Local AI Time: ∞' : "Temps d'IA Locale restant : ∞")
-        : (isEn ? `Remaining Local AI Time: ${aiMinLeft} min` : `Temps d'IA Locale restant : ${aiMinLeft} min`);
+        ? t('ep.svg.ai_time_ac')
+        : t('ep.svg.ai_time_bat_fmt', { min: aiMinLeft });
 
       if (isAC) {
         stop1?.setAttribute('stop-color', '#38BDF8');
         stop2?.setAttribute('stop-color', '#0284C7');
-        setTxt('ep-svg-source-title', isEn ? 'AC MAINS POWER' : 'ALIMENTATION SECTEUR (AC)');
-        setTxt('ep-svg-bat-inside-label', isEn ? `⚡ AC MAINS (${tankPct}%)` : `⚡ SECTEUR AC (${tankPct}%)`);
-        setTxt('ep-svg-energy-wh', isEn ? 'AC Mains · Plugged in' : 'Secteur AC · Branché');
+        setTxt('ep-svg-source-title', t('ep.svg.ac_title'));
+        setTxt('ep-svg-bat-inside-label', t('ep.svg.ac_inside_fmt', { pct: tankPct }));
+        setTxt('ep-svg-energy-wh', t('ep.svg.ac_plugged'));
         setTxt('ep-svg-energy-joules', energyWh > 0
-          ? (isEn ? `Continuous supply (Batt ${epFmtDec(energyWh, 1)} Wh)` : `Réserve continue (Batt ${epFmtDec(energyWh, 1)} Wh)`)
-          : (isEn ? 'Unlimited AC supply' : 'Réserve illimitée sur secteur'));
+          ? t('ep.svg.ac_reserve_fmt', { wh: epFmtDec(energyWh, 1) })
+          : t('ep.svg.ac_unlimited'));
         setTxt('ep-svg-energy-autonomy', localAiTimeLabel);
       } else {
-        setTxt('ep-svg-source-title', isEn ? 'BATTERY (STORED ENERGY)' : 'BATTERIE (ÉNERGIE STOCKÉE)');
+        setTxt('ep-svg-source-title', t('ep.svg.bat_title'));
         setTxt('ep-svg-bat-inside-label', `${tankPct}%`);
         if (fillRatio < 0.2) {
           stop1?.setAttribute('stop-color', '#EF4444');
@@ -5230,20 +5909,20 @@
       }
 
       let effColor = '#94A3B8';
-      let effLabel = isEn ? 'Idle (0 tok/s)' : 'Repos (0 tok/s)';
+      let effLabel = t('ep.svg.eff_idle');
       if (isFlowing) {
         if (effTokPerJ >= 2.0) {
           effColor = '#38BDF8';
-          effLabel = isEn ? 'Excellent Efficiency' : 'Excellente Efficacité';
+          effLabel = t('ep.svg.eff_excellent');
         } else if (effTokPerJ >= 1.2) {
           effColor = '#34D399';
-          effLabel = isEn ? 'Good Efficiency' : 'Bonne Efficacité';
+          effLabel = t('ep.svg.eff_good');
         } else if (effTokPerJ >= 0.6) {
           effColor = '#FBBF24';
-          effLabel = isEn ? 'Moderate Efficiency' : 'Efficacité Modérée';
+          effLabel = t('ep.svg.eff_moderate');
         } else {
           effColor = '#F87171';
-          effLabel = isEn ? 'Baseline / Heavy Model' : 'Modèle Dense / Haute Conso';
+          effLabel = t('ep.svg.eff_heavy');
         }
       }
 
@@ -5260,10 +5939,10 @@
       }
 
       setTxt('ep-svg-total-tokens', isAC
-        ? (isEn ? '∞ (On AC Mains)' : '∞ (Sur secteur AC)')
-        : (isFlowing ? `~${epFmtInt(totalTokens)} tokens` : '0 tokens (Repos)'));
+        ? t('ep.svg.total_ac')
+        : (isFlowing ? `~${epFmtInt(totalTokens)} tokens` : t('ep.svg.total_idle')));
       setTxt('ep-svg-total-calc', isAC
-        ? (isEn ? `${epFmtDec(safeSpeed, 1)} tok/s continuous` : `${epFmtDec(safeSpeed, 1)} tok/s en continu`)
+        ? t('ep.svg.total_calc_ac_fmt', { spd: epFmtDec(safeSpeed, 1) })
         : `${epFmtInt(energyJoules)} J × ${epFmtDec(effTokPerJ, 2)} tok/J`);
 
       const epAiBadge = document.getElementById('ep-ai-time-badge');
@@ -5389,11 +6068,17 @@
         }
         epState.lastFrame = null;
         if (icon) icon.className = 'fa-solid fa-pause text-[10px]';
-        if (label) label.textContent = 'Pause (600×)';
+        if (label) {
+          label.setAttribute('data-i18n', 'ep.sim_pause_btn');
+          label.textContent = t('ep.sim_pause_btn');
+        }
         requestAnimationFrame(epSimStep);
       } else {
         if (icon) icon.className = 'fa-solid fa-play text-[10px]';
-        if (label) label.textContent = currentLang === 'en' ? 'Drain Battery (600×)' : 'Vider la batterie (600×)';
+        if (label) {
+          label.setAttribute('data-i18n', 'ep.sim_drain_btn');
+          label.textContent = t('ep.sim_drain_btn');
+        }
       }
       epRender();
     }
@@ -5402,7 +6087,7 @@
       if (epState.isSimulating) epToggleSimulation();
       epState.manualOverride = false;
       epSyncFromIpc(lastIpcPayload);
-      triggerToast('Parité Énergie resynchronisée sur IPC Live');
+      triggerToast(t('toast.ep_reset'));
     }
 
     async function pollIpcState() {
@@ -5411,7 +6096,7 @@
         const resp = await fetch(`file:///tmp/tokenwatcher_widget_state.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!resp.ok && resp.status !== 0) throw new Error(`HTTP ${resp.status}`);
         const payload = await resp.json();
-        if (payload && ['4.2.6', '4.2.5', '4.2.4', '4.2.0', '4.1.1', '4.1.0', '4.0.4', '4.0.2'].includes(payload.schema_version)) {
+        if (payload && ['4.2.8', '4.2.7', '4.2.6', '4.2.5', '4.2.4', '4.2.0', '4.1.1', '4.1.0', '4.0.4', '4.0.2'].includes(payload.schema_version)) {
           const ageSec = (Date.now() / 1000) - Number(payload.timestamp || 0);
           const isFresh = ageSec <= 8.0;
           ipcLiveConnected = isFresh;
@@ -5445,7 +6130,7 @@
         }
         if (fState) fState.textContent = '1.0s';
         if (fDot) fDot.className = 'w-2 h-2 rounded-full bg-emerald-400/80 shrink-0';
-        triggerToast('Polling temps réel actif (1.0s)');
+        triggerToast(t('toast.polling_on'));
         pollIpcState();
       } else {
         if (icon) icon.className = 'fa-solid fa-play text-[11px]';
@@ -5456,7 +6141,7 @@
         }
         if (fState) fState.textContent = 'PAUSED';
         if (fDot) fDot.className = 'w-2 h-2 rounded-full bg-red-400 shrink-0';
-        triggerToast('Polling en pause');
+        triggerToast(t('toast.polling_off'));
       }
     }
 
@@ -5650,7 +6335,7 @@
       if (mode === 'hud') {
         mainCockpit.classList.add('hidden');
         hudPill.classList.remove('hidden');
-        triggerToast('Mode Pill HUD activé');
+        triggerToast(t('toast.view_hud'));
       } else if (mode === 'silicium') {
         hudPill.classList.add('hidden');
         mainCockpit.classList.remove('hidden');
@@ -5666,7 +6351,7 @@
           silMemGauges.classList.remove('hidden');
           silMemGauges.classList.add('grid');
         }
-        triggerToast('Focus Silicium AMD');
+        triggerToast(t('toast.view_silicium'));
         setTimeout(drawSparkline, 50);
       } else {
         hudPill.classList.add('hidden');
@@ -5680,7 +6365,7 @@
           silMemGauges.classList.add('hidden');
           silMemGauges.classList.remove('grid');
         }
-        triggerToast('Cockpit complet affiché');
+        triggerToast(t('toast.view_cockpit'));
         setTimeout(drawSparkline, 50);
       }
     }
@@ -5696,6 +6381,36 @@
       });
       updateUI();
       triggerToast(`Fenêtre temporelle : ${tf}`);
+    }
+
+    // --- Modale d'aide contextuelle de la Jauge de l'Usage des Tokens (Local / Cloud) ---
+    function openTokenHelpModal(tier) {
+      const backdrop = document.getElementById('token-help-backdrop');
+      const modal = document.getElementById('token-help-modal');
+      if (!backdrop || !modal) return;
+      const validTier = tier === 'cloud' ? 'cloud' : 'local';
+      modal.setAttribute('data-tier', validTier);
+      backdrop.classList.add('active');
+      document.addEventListener('keydown', handleKeydownEscape);
+    }
+
+    function closeTokenHelpModal() {
+      const backdrop = document.getElementById('token-help-backdrop');
+      if (!backdrop) return;
+      backdrop.classList.remove('active');
+      document.removeEventListener('keydown', handleKeydownEscape);
+    }
+
+    function handleBackdropClick(event) {
+      if (event.target && event.target.id === 'token-help-backdrop') {
+        closeTokenHelpModal();
+      }
+    }
+
+    function handleKeydownEscape(event) {
+      if (event.key === 'Escape' || event.key === 'Esc') {
+        closeTokenHelpModal();
+      }
     }
 
     let toastTimeout;

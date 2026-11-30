@@ -1,4 +1,4 @@
-# Configuration dynamique des ports, profils Hermes, efficacité énergétique et quotas — TokenWatcher V4.2.6
+# Configuration dynamique des ports, profils Hermes, efficacité énergétique et quotas — TokenWatcher V4.2.8
 services:
   proxy:
     host: "127.0.0.1"
