@@ -1064,29 +1064,33 @@
             </div>
           </div>
 
-          <!-- Statut ONLINE/OFFLINE + Cumul Tokens Sessions Locales + 1H | 4H | 1D + LLM details + Résumé Flash -->
-          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-            <span id="local-engine-status-badge" class="px-2 py-0.5 rounded text-xs font-mono font-bold tracking-wider uppercase bg-slate-800/80 text-slate-400 border border-slate-600/45 shrink-0">OFFLINE</span>
-            <div id="local-cumul-badge" class="text-sm md:text-[15px] font-mono flex items-center gap-2 text-sky-300 font-semibold">
-              <span class="w-2.5 h-2.5 rounded-full bg-sky-400 ring-1 ring-sky-200/70 shrink-0" id="local-cumul-dot"></span>
-              <span id="local-cumul-text" class="tabular-nums font-extrabold">-- tok</span>
+          <!-- Statut ONLINE/OFFLINE + Cumul Tokens + 1H | 4H | 1D (Ligne 1) & Résumé Flash + LLM details en dessous (Ligne 2) -->
+          <div class="flex flex-col items-start md:items-end gap-1.5 shrink-0">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span id="local-engine-status-badge" class="px-2 py-0.5 rounded text-xs font-mono font-bold tracking-wider uppercase bg-slate-800/80 text-slate-400 border border-slate-600/45 shrink-0">OFFLINE</span>
+              <div id="local-cumul-badge" class="text-sm md:text-[15px] font-mono flex items-center gap-2 text-sky-300 font-semibold">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 ring-1 ring-sky-200/70 shrink-0" id="local-cumul-dot"></span>
+                <span id="local-cumul-text" class="tabular-nums font-extrabold">-- tok</span>
+              </div>
+              <div id="local-cumul-window-pills" class="bg-black/45 px-1.5 py-0.5 rounded-lg border border-sky-500/25 flex items-center gap-1 font-mono text-xs" data-i18n-title="local.cumul_window_tooltip" title="Fenêtre de cumul des sessions Locales (1H / 4H / 1D)">
+                <button type="button" onclick="setLocalCumulWindow('1H')" data-lw="1H" class="lw-btn px-2 py-0.5 rounded text-slate-300 hover:text-sky-200 transition cursor-pointer" data-i18n="cloud.cumul_win_1h">1H</button>
+                <span class="text-slate-600 select-none">|</span>
+                <button type="button" onclick="setLocalCumulWindow('4H')" data-lw="4H" class="lw-btn px-2 py-0.5 rounded text-slate-300 hover:text-sky-200 transition cursor-pointer" data-i18n="cloud.cumul_win_4h">4H</button>
+                <span class="text-slate-600 select-none">|</span>
+                <button type="button" onclick="setLocalCumulWindow('24H')" data-lw="24H" class="lw-btn px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-500/35 font-semibold transition cursor-pointer" data-i18n="cloud.cumul_win_24h">1D</button>
+              </div>
             </div>
-            <div id="local-cumul-window-pills" class="bg-black/45 px-1.5 py-0.5 rounded-lg border border-sky-500/25 flex items-center gap-1 font-mono text-xs" data-i18n-title="local.cumul_window_tooltip" title="Fenêtre de cumul des sessions Locales (1H / 4H / 1D)">
-              <button type="button" onclick="setLocalCumulWindow('1H')" data-lw="1H" class="lw-btn px-2 py-0.5 rounded text-slate-300 hover:text-sky-200 transition cursor-pointer" data-i18n="cloud.cumul_win_1h">1H</button>
-              <span class="text-slate-600 select-none">|</span>
-              <button type="button" onclick="setLocalCumulWindow('4H')" data-lw="4H" class="lw-btn px-2 py-0.5 rounded text-slate-300 hover:text-sky-200 transition cursor-pointer" data-i18n="cloud.cumul_win_4h">4H</button>
-              <span class="text-slate-600 select-none">|</span>
-              <button type="button" onclick="setLocalCumulWindow('24H')" data-lw="24H" class="lw-btn px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-500/35 font-semibold transition cursor-pointer" data-i18n="cloud.cumul_win_24h">1D</button>
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <span id="hdr-local-summary" class="tw-kpi-summary font-mono text-xs text-sky-200 bg-black/45 border border-sky-500/30 px-2.5 py-1 rounded-lg">--</span>
+              <div class="bg-black/40 p-1 rounded-xl border border-white/5 flex items-center font-mono text-xs shrink-0">
+                <button type="button" id="local-llm-config-btn" onclick="toggleLocalLlmConfigDrawer()"
+                  class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                  <i class="fa-solid fa-sliders text-[11px]"></i>
+                  <span data-i18n="local.config_btn">LLM details</span>
+                  <span id="local-llm-config-chevron" class="text-[11px] leading-none transition-transform duration-200">▾</span>
+                </button>
+              </div>
             </div>
-            <div class="bg-black/40 p-1 rounded-xl border border-white/5 flex items-center font-mono text-xs shrink-0">
-              <button type="button" id="local-llm-config-btn" onclick="toggleLocalLlmConfigDrawer()"
-                class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1.5 transition cursor-pointer shrink-0">
-                <i class="fa-solid fa-sliders text-[11px]"></i>
-                <span data-i18n="local.config_btn">LLM details</span>
-                <span id="local-llm-config-chevron" class="text-[11px] leading-none transition-transform duration-200">▾</span>
-              </button>
-            </div>
-            <span id="hdr-local-summary" class="tw-kpi-summary font-mono text-xs text-sky-200 bg-black/45 border border-sky-500/30 px-2.5 py-1 rounded-lg">--</span>
           </div>
         </div>
 
