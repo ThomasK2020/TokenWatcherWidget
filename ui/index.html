@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TokenWatcher V4.2.8 MULTI-ENGINE — AI Telemetry & Dynamic Pipeline Cockpit</title>
+  <title>TokenWatcher V4.2.9 MULTI-ENGINE — AI Telemetry & Dynamic Pipeline Cockpit</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome 6 icons -->
@@ -727,7 +727,7 @@
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-sm md:text-base font-bold tracking-wider text-white" data-i18n="header.title">TOKENWATCHER</h1>
-            <span id="header-version-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-700/60 text-slate-200 border border-slate-500/40" data-i18n="header.version_badge">V4.2.8 MULTI-ENGINE</span>
+            <span id="header-version-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-700/60 text-slate-200 border border-slate-500/40" data-i18n="header.version_badge">V4.2.9 MULTI-ENGINE</span>
             <span id="header-preprod-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-700/80 text-slate-200 border border-slate-500/50 font-bold">PREPROD</span>
             <span id="header-i18n-saved-pill" class="hidden text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600/50">I18N Ready</span>
           </div>
@@ -738,8 +738,9 @@
         </div>
       </div>
 
-      <!-- View Switcher + Dock Coherent 4 Actions (Aide · Configs · Langue · Pause) -->
+      <!-- Dock Coherent Actions (Déplier · Configs · Langue · Pause) -->
       <div class="flex flex-wrap items-center gap-2">
+        <!-- Masqué temporairement (choix de vues Cockpit Complet / Focus Silicium / Pill HUD) :
         <div class="bg-black/50 p-1 rounded-xl border border-white/10 flex items-center text-xs">
           <button onclick="setViewMode('cockpit')" id="view-cockpit" class="view-btn px-2.5 py-1 rounded-lg bg-slate-700/70 text-white border border-slate-500/50 transition flex items-center gap-1.5 cursor-pointer">
             <i class="fa-solid fa-table-columns text-[11px]"></i>
@@ -754,6 +755,7 @@
             <span class="hidden sm:inline" data-i18n="view.hud">Pill HUD</span>
           </button>
         </div>
+        -->
 
         <div class="bg-black/40 p-1 rounded-xl border border-white/5 flex items-center gap-1 font-mono text-xs">
           <button type="button" id="header-collapse-all-btn" onclick="toggleAllSections()"
@@ -761,13 +763,6 @@
             title="Déplier ou replier tous les blocs en 1 clic">
             <span id="header-collapse-all-icon" class="text-[11px] leading-none">▾</span>
             <span id="header-collapse-all-label" class="hidden md:inline" data-i18n="header.expand_all">Déplier</span>
-          </button>
-
-          <button type="button" id="header-verbose-btn" onclick="toggleVerboseMode()"
-            class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0"
-            title="Aide / Mode Verbose">
-            <i class="fa-regular fa-circle-question text-[11px]"></i>
-            <span class="hidden md:inline" data-i18n="header.help_btn">Aide</span>
           </button>
 
           <button type="button" id="header-config-btn" onclick="togglePortsConfigModal()"
@@ -1697,17 +1692,6 @@
       </section>
     </div>
 
-    <!-- FOOTER STATUS (LECTURE SEULE — ACTIONS SYSTÈME DÉPLACÉES DANS LE HEADER PRINCIPAL) -->
-    <footer class="glass-card rounded-xl px-4 py-2 flex flex-wrap items-center justify-between text-[12px] font-mono text-slate-400 gap-2.5 border border-slate-700/60">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-emerald-400/80 shrink-0" id="footer-daemon-dot"></span>
-        <span>tokenwatcher-daemon · IPC /tmp/tokenwatcher_widget_state.json</span>
-        <span class="text-slate-600">·</span>
-        <span><span data-i18n="footer.polling_label">Polling:</span> <strong class="text-slate-300" id="footer-polling-state">1.0s</strong></span>
-      </div>
-      <span id="footer-hw-summary" class="text-slate-400">AMD Strix Halo gfx1151 (Vulkan + ROCm 7.x)</span>
-    </footer>
-
     <!-- ==================== 6. PARITÉ ÉNERGIE & RENDEMENT (OUVERT PAR DÉFAUT — ID PRÉFIXÉS ep-*) ==================== -->
     <section id="ep-section" data-section="efficiencyRatio" class="glass-card tw-collapsible rounded-2xl p-4 md:p-5 border border-fuchsia-500/30 space-y-4 transition-all duration-300">
       <div class="tw-sec-header flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
@@ -2033,6 +2017,28 @@
         </button>
       </div>
     </section>
+
+    <!-- ==================== FOOTER : DÉMON IPC & SIMULATEUR / PREPROD MODE ==================== -->
+    <footer id="main-footer" class="glass-card rounded-xl px-4 py-2 flex flex-wrap items-center justify-between text-[12px] font-mono text-slate-400 gap-2.5 border border-slate-700/60">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400/80 shrink-0" id="footer-daemon-dot"></span>
+        <span>tokenwatcher-daemon · IPC /tmp/tokenwatcher_widget_state.json</span>
+        <span class="text-slate-600">·</span>
+        <span><span data-i18n="footer.polling_label">Polling:</span> <strong class="text-slate-300" id="footer-polling-state">1.0s</strong></span>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <span id="footer-hw-summary" class="text-slate-400">AMD Strix Halo gfx1151 (Vulkan + ROCm 7.x)</span>
+        <div class="bg-black/40 p-1 rounded-xl border border-white/5 flex items-center font-mono text-xs">
+          <button type="button" id="header-verbose-btn" onclick="toggleVerboseMode()"
+            class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0"
+            data-i18n-title="header.verbose_tooltip"
+            title="Activer ou désactiver le simulateur et le mode préproduction (--preprod)">
+            <i class="fa-solid fa-sliders text-[11px]"></i>
+            <span data-i18n="header.help_btn">Simulateur et preprod mode</span>
+          </button>
+        </div>
+      </div>
+    </footer>
   </main>
 
   <!-- MODALE D'AIDE CONTEXTUELLE — JAUGE DE L'USAGE DES TOKENS (LOCAL & CLOUD) -->
@@ -2156,7 +2162,7 @@
     <span id="toast-msg">Action effectuée</span>
   </div>
 
-  <!-- ==================== JAVASCRIPT ROBUSTE V4.2.8 ==================== -->
+  <!-- ==================== JAVASCRIPT ROBUSTE V4.2.9 ==================== -->
   <script>
     const isPreprod = new URLSearchParams(window.location.search).get('mode') === 'preprod';
     let verboseMode = isPreprod;
@@ -2165,11 +2171,11 @@
     const DEFAULT_I18N = {
       fr: {
         "header.title": "TOKENWATCHER",
-        "header.version_badge": "V4.2.8 MULTI-ENGINE",
+        "header.version_badge": "V4.2.9 MULTI-ENGINE",
         "header.live_badge": "LIVE",
         "header.offline_badge": "OFFLINE",
-        "header.verbose_tooltip": "Aide / Mode Verbose : afficher ou masquer les détails étendus (identique à --preprod)",
-        "header.help_btn": "Aide",
+        "header.verbose_tooltip": "Activer ou désactiver le simulateur et le mode préproduction (--preprod)",
+        "header.help_btn": "Simulateur et preprod mode",
         "header.pause_btn": "Pause",
         "header.resume_btn": "Live",
         "header.expand_all": "Déplier",
@@ -2466,8 +2472,8 @@
         "ep.ctrl.ac_badge_fmt": "Secteur AC ({pct}%)",
         "ep.ctrl.ac_continuous": "Alimentation continue",
         "toast.cli_copied": "📋 CLI copié",
-        "toast.verbose_on": "ℹ️ Mode Verbose activé",
-        "toast.verbose_off": "Mode compact standard",
+        "toast.verbose_on": "Simulateur et preprod mode activé",
+        "toast.verbose_off": "Mode production Live standard",
         "toast.polling_on": "Polling temps réel actif (1.0s)",
         "toast.polling_off": "Polling en pause",
         "toast.view_hud": "Mode Pill HUD activé",
@@ -2514,11 +2520,11 @@
       },
       en: {
         "header.title": "TOKENWATCHER",
-        "header.version_badge": "V4.2.8 MULTI-ENGINE",
+        "header.version_badge": "V4.2.9 MULTI-ENGINE",
         "header.live_badge": "LIVE",
         "header.offline_badge": "OFFLINE",
-        "header.verbose_tooltip": "Help / Verbose Mode: show or hide extended details (same as --preprod)",
-        "header.help_btn": "Help",
+        "header.verbose_tooltip": "Toggle Simulator & Preprod Mode (--preprod)",
+        "header.help_btn": "Simulator & Preprod Mode",
         "header.pause_btn": "Pause",
         "header.resume_btn": "Resume",
         "header.expand_all": "Expand",
@@ -2815,8 +2821,8 @@
         "ep.ctrl.ac_badge_fmt": "AC Power ({pct}%)",
         "ep.ctrl.ac_continuous": "Continuous AC",
         "toast.cli_copied": "📋 CLI copied",
-        "toast.verbose_on": "ℹ️ Verbose mode enabled",
-        "toast.verbose_off": "Standard compact mode",
+        "toast.verbose_on": "Simulator & Preprod Mode enabled",
+        "toast.verbose_off": "Standard Live production mode",
         "toast.polling_on": "Real-time polling active (1.0s)",
         "toast.polling_off": "Polling paused",
         "toast.view_hud": "Pill HUD mode enabled",
@@ -6096,7 +6102,7 @@
         const resp = await fetch(`file:///tmp/tokenwatcher_widget_state.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!resp.ok && resp.status !== 0) throw new Error(`HTTP ${resp.status}`);
         const payload = await resp.json();
-        if (payload && ['4.2.8', '4.2.7', '4.2.6', '4.2.5', '4.2.4', '4.2.0', '4.1.1', '4.1.0', '4.0.4', '4.0.2'].includes(payload.schema_version)) {
+        if (payload && ['4.2.9', '4.2.8', '4.2.7', '4.2.6', '4.2.5', '4.2.4', '4.2.0', '4.1.1', '4.1.0', '4.0.4', '4.0.2'].includes(payload.schema_version)) {
           const ageSec = (Date.now() / 1000) - Number(payload.timestamp || 0);
           const isFresh = ageSec <= 8.0;
           ipcLiveConnected = isFresh;
