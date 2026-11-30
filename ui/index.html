@@ -395,6 +395,41 @@
       animation: none;
       opacity: 0.18;
     }
+
+    /* Architecture Collapse / Expand par Défaut des Blocs */
+    .tw-collapsible.is-collapsed .sub-blocks {
+      display: none !important;
+    }
+    .tw-collapsible.is-collapsed .tw-sec-header {
+      border-bottom-color: transparent !important;
+      padding-bottom: 0 !important;
+    }
+    .tw-kpi-summary {
+      font-variant-numeric: tabular-nums;
+    }
+    .tw-collapsible:not(.is-collapsed) .tw-kpi-summary {
+      display: none !important;
+    }
+    .tw-bottom-toggle-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 0.35rem !important;
+      padding-top: 0.25rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .tw-collapsible.is-collapsed .tw-lbl-collapse {
+      display: none;
+    }
+    .tw-collapsible:not(.is-collapsed) .tw-lbl-expand {
+      display: none;
+    }
+    .tw-bottom-arrow {
+      display: inline-block;
+      transition: transform 0.18s ease;
+    }
+    .tw-collapsible:not(.is-collapsed) .tw-bottom-arrow {
+      transform: rotate(180deg);
+    }
   </style>
 </head>
 <body class="bg-twBg text-slate-200 font-sans min-h-screen p-3 md:p-5 selection:bg-slate-600/40 selection:text-white">
@@ -481,30 +516,37 @@
           </button>
         </div>
 
-        <div class="bg-black/50 p-1 rounded-xl border border-slate-600/45 flex items-center gap-1 font-mono text-xs">
+        <div class="bg-black/40 p-1 rounded-xl border border-white/5 flex items-center gap-1 font-mono text-xs">
+          <button type="button" id="header-collapse-all-btn" onclick="toggleAllSections()"
+            class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0"
+            title="Déplier ou replier tous les blocs en 1 clic">
+            <span id="header-collapse-all-icon" class="text-[11px] leading-none">▾</span>
+            <span id="header-collapse-all-label" class="hidden md:inline" data-i18n="header.expand_all">Déplier</span>
+          </button>
+
           <button type="button" id="header-verbose-btn" onclick="toggleVerboseMode()"
-            class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/55 flex items-center gap-1.5 font-semibold transition cursor-pointer shrink-0"
+            class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0"
             title="Aide / Mode Verbose">
-            <span class="w-4 h-4 rounded-full bg-cyan-400/25 border border-cyan-300/60 text-cyan-100 flex items-center justify-center text-[11px] font-extrabold leading-none">?</span>
+            <i class="fa-regular fa-circle-question text-[11px]"></i>
             <span class="hidden md:inline" data-i18n="header.help_btn">Aide</span>
           </button>
 
           <button type="button" id="header-config-btn" onclick="togglePortsConfigModal()"
-            class="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/45 flex items-center gap-1.5 font-semibold transition cursor-pointer shrink-0"
+            class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0"
             title="Inspecter les ports et la configuration active (lecture seule)">
-            <i class="fa-solid fa-sliders text-[11px] text-indigo-300"></i>
+            <i class="fa-solid fa-sliders text-[11px]"></i>
             <span class="hidden md:inline" data-i18n="nav.ports_btn">Configs</span>
           </button>
 
           <button type="button" id="lang-switch-btn" onclick="toggleLanguage()"
-            class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700/90 text-slate-100 border border-slate-500/50 flex items-center gap-1.5 font-semibold transition cursor-pointer shrink-0"
+            class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0"
             title="Basculer Français / English">
-            <i class="fa-solid fa-globe text-[11px] text-slate-300"></i>
-            <span id="current-lang-label" class="font-bold">FR</span>
+            <i class="fa-solid fa-globe text-[11px]"></i>
+            <span id="current-lang-label">FR</span>
           </button>
 
           <button type="button" id="toggle-sim-btn" onclick="togglePolling()"
-            class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/45 flex items-center gap-1.5 font-semibold transition cursor-pointer shrink-0"
+            class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0"
             title="Mettre en pause ou relancer le polling 1.0s">
             <i class="fa-solid fa-pause text-[11px]" id="sim-icon"></i>
             <span id="polling-btn-label" class="hidden md:inline" data-i18n="header.pause_btn">Pause</span>
@@ -577,11 +619,11 @@
       </div>
     </div>
 
-    <!-- ==================== 2. INTERACTIVE DYNAMIC PIPELINE & TOPOLOGY SWITCHER (CONTENEUR ARDOISE NEUTRE) ==================== -->
-    <section id="section-pipeline" class="glass-card rounded-2xl p-5 border border-slate-600/40 space-y-4 transition-all duration-300">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-white/5 pb-3.5">
+    <!-- ==================== 2. INTERACTIVE DYNAMIC PIPELINE & TOPOLOGY SWITCHER (OUVERT PAR DÉFAUT) ==================== -->
+    <section id="section-pipeline" data-section="executionPipeline" class="glass-card tw-collapsible rounded-2xl p-5 border border-slate-600/40 space-y-4 transition-all duration-300">
+      <div class="tw-sec-header flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-white/5 pb-3.5">
         <div class="flex items-center space-x-3">
-          <div class="w-8 h-8 rounded-xl bg-slate-800/80 border border-slate-600/50 flex items-center justify-center text-slate-200">
+          <div class="w-8 h-8 rounded-xl bg-slate-800/80 border border-slate-600/50 flex items-center justify-center text-slate-200 shrink-0">
             <i class="fa-solid fa-diagram-project text-sm"></i>
           </div>
           <div>
@@ -593,53 +635,71 @@
           </div>
         </div>
 
-        <!-- 4 Topologies Switcher Pills (masqué en prod, affiché uniquement en --preprod) -->
-        <div id="topo-selector-pills" class="hidden flex-wrap items-center gap-1.5 bg-black/50 p-1.5 rounded-xl border border-white/5 font-mono text-[12px]">
-          <button onclick="setTopology(1)" id="topo-btn-1" class="topo-btn px-2.5 py-1.5 rounded-lg bg-slate-700/70 text-white border border-slate-500/50 font-semibold transition flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-            <span data-i18n="pipeline.topo1">1. Hermes ➔ OpenCode ➔ Proxy ➔ Vulkan</span>
-          </button>
-          <button onclick="setTopology(2)" id="topo-btn-2" class="topo-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-            <span data-i18n="pipeline.topo2">2. OpenCode CLI Direct (Sans Hermes)</span>
-          </button>
-          <button onclick="setTopology(3)" id="topo-btn-3" class="topo-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-fuchsia-400"></span>
-            <span data-i18n="pipeline.topo3">3. OpenWebUI ➔ vLLM ROCm</span>
-          </button>
-          <button onclick="setTopology(4)" id="topo-btn-4" class="topo-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-            <span data-i18n="pipeline.topo4">4. Hermes ➔ Cloud API</span>
-          </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="hdr-pipeline-summary" class="tw-kpi-summary font-mono text-xs text-slate-200 bg-black/40 border border-slate-600/45 px-2.5 py-1 rounded-lg">--</span>
+
+          <!-- 4 Topologies Switcher Pills (masqué en prod, affiché uniquement en --preprod) -->
+          <div id="topo-selector-pills" class="hidden flex-wrap items-center gap-1.5 bg-black/50 p-1.5 rounded-xl border border-white/5 font-mono text-[12px]">
+            <button onclick="setTopology(1)" id="topo-btn-1" class="topo-btn px-2.5 py-1.5 rounded-lg bg-slate-700/70 text-white border border-slate-500/50 font-semibold transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              <span data-i18n="pipeline.topo1">1. Hermes ➔ OpenCode ➔ Proxy ➔ Vulkan</span>
+            </button>
+            <button onclick="setTopology(2)" id="topo-btn-2" class="topo-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              <span data-i18n="pipeline.topo2">2. OpenCode CLI Direct (Sans Hermes)</span>
+            </button>
+            <button onclick="setTopology(3)" id="topo-btn-3" class="topo-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-fuchsia-400"></span>
+              <span data-i18n="pipeline.topo3">3. OpenWebUI ➔ vLLM ROCm</span>
+            </button>
+            <button onclick="setTopology(4)" id="topo-btn-4" class="topo-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span data-i18n="pipeline.topo4">4. Hermes ➔ Cloud API</span>
+            </button>
+          </div>
         </div>
       </div>
 
       <!-- DYNAMIC VISUAL NODE CHAIN CONTAINER (MULTI-CHAIN STACKED) -->
-      <div id="pipeline-nodes-chain" class="flex flex-col gap-2.5 pt-1 min-h-[82px]">
-        <!-- Rendu dynamique via JS -->
+      <div class="sub-blocks" id="sub-executionPipeline">
+        <div id="pipeline-nodes-chain" class="flex flex-col gap-2.5 pt-1 min-h-[82px]">
+          <!-- Rendu dynamique via JS -->
+        </div>
       </div>
+
+      <!-- Lien Déplier/Replier masqué pour le moment sur CHAINES D'EXÉCUTION
+      <div class="tw-bottom-toggle-row">
+        <button type="button" onclick="toggleSection('executionPipeline')"
+          class="text-[11px] font-mono text-slate-400/80 hover:text-slate-100 underline-offset-4 hover:underline transition inline-flex items-center gap-1 cursor-pointer">
+          <span class="tw-lbl-expand" data-i18n="section.expand_link">Déplier</span>
+          <span class="tw-lbl-collapse" data-i18n="section.collapse_link">Replier</span>
+          <span class="tw-bottom-arrow text-[10px] leading-none" aria-hidden="true">▾</span>
+        </button>
+      </div>
+      -->
     </section>
 
-    <!-- ==================== 2B. RADAR QUOTAS & FLUX CLOUD (DOMINANTE AMBRE / OR EXCLUSIVE) ==================== -->
-    <section id="section-cloud" class="glass-card rounded-2xl p-4 md:p-5 border border-amber-500/35 relative overflow-hidden transition-all duration-300">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="flex items-center space-x-3">
+    <!-- ==================== 2B. RADAR QUOTAS & FLUX CLOUD (REPLIÉ PAR DÉFAUT — DOMINANTE AMBRE / OR) ==================== -->
+    <section id="section-cloud" data-section="cloudQuotas" class="glass-card tw-collapsible is-collapsed rounded-2xl p-4 md:p-5 border border-amber-500/35 relative overflow-hidden transition-all duration-300">
+      <div class="tw-sec-header flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex items-center space-x-3 min-w-0">
           <div id="cloud-section-icon-box" class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400 text-base shrink-0 transition-all duration-300">
             <i id="cloud-section-icon" class="fa-solid fa-cloud-bolt"></i>
           </div>
-          <div>
+          <div class="min-w-0">
             <div class="flex items-center flex-wrap gap-2">
               <span class="text-sm md:text-[15px] font-bold text-amber-300 tracking-wider uppercase" data-i18n="cloud.section_title">INFOS ET QUOTAS D'UTILISATION DU SERVICE CLOUD BASED</span>
               <span class="px-2 py-0.5 rounded text-xs font-mono bg-amber-500/20 text-amber-200 border border-amber-500/35" id="cloud-provider-label">--</span>
               <span class="px-2 py-0.5 rounded text-xs font-mono bg-amber-500/10 text-amber-200 border border-amber-500/25" id="cloud-model-label">--</span>
             </div>
-            <div class="text-[13px] text-slate-300 mt-0.5" data-i18n="cloud.alert.sliding_window_desc">
+            <!-- Sous-titre masqué pour alléger la lecture -->
+            <div class="hidden text-[13px] text-slate-300 mt-0.5" data-i18n="cloud.alert.sliding_window_desc">
               Surveillance active de fenêtre glissante 60s (sliding window) pour prévenir les erreurs HTTP 429 Resource Exhausted
             </div>
           </div>
         </div>
 
-        <!-- Cumul Tokens Cloud Sessions + Liens segmentés 1H | 4H | 1D -->
+        <!-- Cumul Tokens Cloud Sessions + Liens segmentés 1H | 4H | 1D + Résumé Flash (visible uniquement si replié) -->
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
           <div id="alert-429-badge" class="text-sm md:text-[15px] font-mono flex items-center gap-2 text-amber-300 font-semibold">
             <span class="w-2.5 h-2.5 rounded-full bg-amber-400 ring-1 ring-amber-200/70 shrink-0" id="alert-429-dot"></span>
@@ -652,9 +712,11 @@
             <span class="text-slate-600 select-none">|</span>
             <button type="button" onclick="setCloudCumulWindow('24H')" data-cw="24H" class="cw-btn px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35 font-semibold transition cursor-pointer">1D</button>
           </div>
+          <span id="hdr-cloud-summary" class="tw-kpi-summary font-mono text-xs text-amber-200 bg-black/45 border border-amber-500/30 px-2.5 py-1 rounded-lg cursor-help" title="TPM (Tokens Per Minute) : part du plafond de tokens/min consommée sur 60s glissantes · RPD (Requests Per Day) : requêtes API envoyées sur 24h / quota journalier max">--</span>
         </div>
       </div>
 
+      <div class="sub-blocks" id="sub-cloudQuotas">
       <!-- Tiroir Multi-Sessions Cloud & Sous-agents -->
       <div id="cloud-sessions-drawer" class="mt-3.5 bg-[#080B11] border border-amber-500/25 rounded-lg p-3 font-mono text-[13px] text-[#94A3B8] flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -721,14 +783,24 @@
           </div>
         </div>
       </div>
+      </div>
+
+      <div class="tw-bottom-toggle-row">
+        <button type="button" onclick="toggleSection('cloudQuotas')"
+          class="text-[11px] font-mono text-slate-400/80 hover:text-amber-300 underline-offset-4 hover:underline transition inline-flex items-center gap-1 cursor-pointer">
+          <span class="tw-lbl-expand" data-i18n="section.expand_link">Déplier</span>
+          <span class="tw-lbl-collapse" data-i18n="section.collapse_link">Replier</span>
+          <span class="tw-bottom-arrow text-[10px] leading-none" aria-hidden="true">▾</span>
+        </button>
+      </div>
     </section>
 
-    <!-- ==================== 3. HERO BENTO: MOTEUR D'INFÉRENCE LOCALE (DOMINANTE BLEU / SKY EXCLUSIVE) ==================== -->
-    <section id="section-hero" class="glass-card rounded-2xl p-5 md:p-6 border border-sky-500/35 relative overflow-hidden transition-all duration-300">
+    <!-- ==================== 3. HERO BENTO: MOTEUR D'INFÉRENCE LOCALE (REPLIÉ PAR DÉFAUT — DOMINANTE BLEU / SKY) ==================== -->
+    <section id="section-hero" data-section="localInference" class="glass-card tw-collapsible is-collapsed rounded-2xl p-5 md:p-6 border border-sky-500/35 relative overflow-hidden transition-all duration-300">
       <div class="absolute -right-20 -top-20 w-72 h-72 bg-sky-600/10 rounded-full blur-3xl pointer-events-none"></div>
 
       <div class="relative z-10 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/5 pb-4">
+        <div class="tw-sec-header flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/5 pb-4">
           <div class="flex items-start space-x-3 flex-1 min-w-0">
             <div id="local-section-icon-box" class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/35 flex items-center justify-center text-sky-400 text-base shrink-0 transition-all duration-300 mt-0.5">
               <i id="local-section-icon" class="fa-solid fa-server"></i>
@@ -763,7 +835,7 @@
             </div>
           </div>
 
-          <!-- Cumul Tokens Sessions Locales + Liens segmentés 1H | 4H | 1D -->
+          <!-- Cumul Tokens Sessions Locales + Liens segmentés 1H | 4H | 1D + Résumé Flash (visible uniquement si replié) -->
           <div class="flex flex-wrap items-center gap-2.5 shrink-0">
             <div id="local-cumul-badge" class="text-sm md:text-[15px] font-mono flex items-center gap-2 text-sky-300 font-semibold">
               <span class="w-2.5 h-2.5 rounded-full bg-sky-400 ring-1 ring-sky-200/70 shrink-0" id="local-cumul-dot"></span>
@@ -776,9 +848,11 @@
               <span class="text-slate-600 select-none">|</span>
               <button type="button" onclick="setLocalCumulWindow('24H')" data-lw="24H" class="lw-btn px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-500/35 font-semibold transition cursor-pointer">1D</button>
             </div>
+            <span id="hdr-local-summary" class="tw-kpi-summary font-mono text-xs text-sky-200 bg-black/45 border border-sky-500/30 px-2.5 py-1 rounded-lg">--</span>
           </div>
         </div>
 
+        <div class="sub-blocks space-y-4" id="sub-localInference">
         <!-- Option A : Tiroir Config LLM Local Chargé (camaïeu Bleu unifié) -->
         <div id="local-llm-config-drawer" class="hidden bg-[#080B11] border border-sky-500/30 rounded-lg p-3.5 font-mono text-xs text-slate-200 space-y-2.5">
           <div id="local-llm-config-offline-banner" class="hidden text-xs font-mono font-semibold tracking-wide pb-1.5 border-b border-[#161E2E]">
@@ -906,17 +980,27 @@
             </div>
           </div>
         </div>
+        </div>
+
+        <div class="tw-bottom-toggle-row">
+          <button type="button" onclick="toggleSection('localInference')"
+            class="text-[11px] font-mono text-slate-400/80 hover:text-sky-300 underline-offset-4 hover:underline transition inline-flex items-center gap-1 cursor-pointer">
+            <span class="tw-lbl-expand" data-i18n="section.expand_link">Déplier</span>
+            <span class="tw-lbl-collapse" data-i18n="section.collapse_link">Replier</span>
+            <span class="tw-bottom-arrow text-[10px] leading-none" aria-hidden="true">▾</span>
+          </button>
+        </div>
       </div>
     </section>
 
     <!-- ==================== 4 & 5. STACKED FULL-WIDTH: MULTI-ENGINE RUNTIME & HARDWARE ==================== -->
     <div class="grid grid-cols-1 gap-4">
 
-      <!-- 4. MULTI-ENGINE MEMORY & RUNTIME TOPOLOGY CARD (DOMINANTE VIOLET + SOUS-CARTES BLEU VULKAN / FUCHSIA ROCM) -->
-      <section id="section-slots" class="glass-card rounded-2xl p-4 md:p-5 border border-violet-500/35 space-y-3.5 transition-all duration-300">
+      <!-- 4. MULTI-ENGINE MEMORY & RUNTIME TOPOLOGY CARD (REPLIÉ PAR DÉFAUT — DOMINANTE VIOLET + SOUS-CARTES BLEU VULKAN / FUCHSIA ROCM) -->
+      <section id="section-slots" data-section="enginesMemory" class="glass-card tw-collapsible is-collapsed rounded-2xl p-4 md:p-5 border border-violet-500/35 space-y-3.5 transition-all duration-300">
         <!-- En-tête du bloc -->
-        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/5">
-          <div class="flex items-center gap-3 w-full">
+        <div class="tw-sec-header flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-white/5">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
             <div class="w-8 h-8 rounded-full bg-violet-500/15 border border-violet-500/35 flex items-center justify-center text-violet-300 font-bold text-sm shrink-0">
               ≡
             </div>
@@ -929,21 +1013,26 @@
               <div class="font-mono text-[12px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-2 tabular-nums">
                 <span data-i18n="memory.subtitle">Usage et Occupation Memoire</span>
                 <span class="text-slate-600">|</span>
-                <span>
-                  <span data-i18n="memory.gen_loc_label">Générés Loc:</span>
-                  <strong id="hdr-gen" class="text-violet-200 font-bold">14.8k</strong>
-                </span>
-                <span class="text-slate-600">|</span>
-                <span>
-                  <span data-i18n="memory.served_label">Servis:</span>
-                  <strong id="hdr-serv" class="text-violet-200 font-bold">0.42M</strong>
+                <span id="hdr-gen-serv-group" class="inline-flex items-center gap-2 cursor-help border-b border-dotted border-slate-500/60"
+                  title="Générés Loc : tokens de réponse produits localement par le moteur actif · Servis : volume total de tokens traités localement (prompts d'entrée lus + tokens générés)">
+                  <span>
+                    <span data-i18n="memory.gen_loc_label">Générés Loc:</span>
+                    <strong id="hdr-gen" class="text-violet-200 font-bold">14.8k</strong>
+                  </span>
+                  <span class="text-slate-600">|</span>
+                  <span>
+                    <span data-i18n="memory.served_label">Servis:</span>
+                    <strong id="hdr-serv" class="text-violet-200 font-bold">0.42M</strong>
+                  </span>
                 </span>
               </div>
             </div>
           </div>
+          <span id="hdr-memory-summary" class="tw-kpi-summary font-mono text-xs text-violet-200 bg-black/45 border border-violet-500/30 px-2.5 py-1 rounded-lg shrink-0">--</span>
         </div>
 
-        <!-- POOL UNIFIÉ APU (128 Go LPDDR5X) — CAMEMBERT 96px + 4 BLOCS -->
+        <div class="sub-blocks space-y-3.5" id="sub-enginesMemory">
+        <!-- POOL UNIFIÉ APU — CAMEMBERT 96px + 4 BLOCS -->
         <article class="bg-[#0A0D14]/90 border border-violet-500/20 rounded-xl px-3.5 py-3">
           <div class="flex flex-col sm:flex-row items-center gap-4">
             <!-- Camembert SVG -->
@@ -1223,25 +1312,39 @@
 
         <!-- MOTEURS LOCAUX ADDITIONNELS DÉTECTÉS DYNAMIQUEMENT -->
         <div id="extra-engines-container" class="hidden space-y-3.5"></div>
-      </section>
-
-      <!-- 5. SILICIUM AMD INDICATORS (DOMINANTE TITANE / ACIER ARGENTÉ — VERT/ORANGE/ROUGE RÉSERVÉS AUX STATUTS OK/WARN/CRIT) -->
-      <section id="section-silicon" class="glass-card rounded-2xl p-5 border border-slate-400/35 space-y-4 transition-all duration-300 relative">
-        <div class="flex items-center justify-between border-b border-white/5 pb-3">
-          <div class="flex items-center space-x-2.5">
-            <div class="w-8 h-8 rounded-xl bg-slate-400/15 border border-slate-400/35 flex items-center justify-center text-slate-200 text-sm">
-              <i class="fa-solid fa-microchip"></i>
-            </div>
-            <div>
-              <h2 class="text-xs md:text-sm font-bold text-slate-200 tracking-wider uppercase" data-i18n="hardware.silicon_title">HARDWARE & AMD INDICATORS</h2>
-              <p class="text-[12px] text-slate-400 font-mono" id="hw-silicon-subtitle">Ryzen AI Max+ 395 · Radeon 8060S gfx1151 · sondes sysfs/hwmon</p>
-            </div>
-          </div>
-          <span id="hw-offload-badge" class="px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-            Offload GPU: 100%
-          </span>
         </div>
 
+        <div class="tw-bottom-toggle-row">
+          <button type="button" onclick="toggleSection('enginesMemory')"
+            class="text-[11px] font-mono text-slate-400/80 hover:text-violet-300 underline-offset-4 hover:underline transition inline-flex items-center gap-1 cursor-pointer">
+            <span class="tw-lbl-expand" data-i18n="section.expand_link">Déplier</span>
+            <span class="tw-lbl-collapse" data-i18n="section.collapse_link">Replier</span>
+            <span class="tw-bottom-arrow text-[10px] leading-none" aria-hidden="true">▾</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 5. SILICIUM AMD INDICATORS (REPLIÉ PAR DÉFAUT — DOMINANTE TITANE / ACIER ARGENTÉ) -->
+      <section id="section-silicon" data-section="hardwareIndicators" class="glass-card tw-collapsible is-collapsed rounded-2xl p-5 border border-slate-400/35 space-y-4 transition-all duration-300 relative">
+        <div class="tw-sec-header flex flex-wrap items-center justify-between gap-2.5 border-b border-white/5 pb-3">
+          <div class="flex items-center space-x-3 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-slate-400/15 border border-slate-400/35 flex items-center justify-center text-slate-200 text-sm shrink-0">
+              <i class="fa-solid fa-microchip"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-xs md:text-sm font-bold text-slate-200 tracking-wider uppercase" data-i18n="hardware.silicon_title">HARDWARE & AMD INDICATORS</h2>
+              <p class="text-[12px] text-slate-400 font-mono truncate" id="hw-silicon-subtitle">Ryzen AI Max+ 395 · Radeon 8060S gfx1151 · sondes sysfs/hwmon</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <span id="hdr-hw-summary" class="tw-kpi-summary font-mono text-xs text-slate-200 bg-black/45 border border-slate-500/35 px-2.5 py-1 rounded-lg">--</span>
+            <span id="hw-offload-badge" class="px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Offload GPU: 100%
+            </span>
+          </div>
+        </div>
+
+        <div class="sub-blocks space-y-4" id="sub-hardwareIndicators">
         <!-- Dual Radial Gauges: affichées uniquement en mode Focus Silicium (masquées dans Cockpit Complet pour éviter le doublon avec la sous-section APU) -->
         <div id="silicon-mem-gauges" class="hidden grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="bg-black/40 p-3 rounded-xl border border-slate-400/20 flex items-center space-x-3">
@@ -1333,6 +1436,16 @@
             </div>
           </div>
         </div>
+        </div>
+
+        <div class="tw-bottom-toggle-row">
+          <button type="button" onclick="toggleSection('hardwareIndicators')"
+            class="text-[11px] font-mono text-slate-400/80 hover:text-slate-200 underline-offset-4 hover:underline transition inline-flex items-center gap-1 cursor-pointer">
+            <span class="tw-lbl-expand" data-i18n="section.expand_link">Déplier</span>
+            <span class="tw-lbl-collapse" data-i18n="section.collapse_link">Replier</span>
+            <span class="tw-bottom-arrow text-[10px] leading-none" aria-hidden="true">▾</span>
+          </button>
+        </div>
       </section>
     </div>
 
@@ -1347,10 +1460,10 @@
       <span id="footer-hw-summary" class="text-slate-400">AMD Strix Halo gfx1151 (Vulkan + ROCm 7.x)</span>
     </footer>
 
-    <!-- ==================== 6. PARITÉ ÉNERGIE & RENDEMENT (1. DÉBIT ÷ 2. PUISSANCE & BATTERIE/AC = 3. RENDEMENT tok/J) ==================== -->
-    <section id="ep-section" class="glass-card rounded-2xl p-4 md:p-5 border border-fuchsia-500/30 space-y-4 transition-all duration-300">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
-        <div class="flex items-center gap-2.5 min-w-0">
+    <!-- ==================== 6. PARITÉ ÉNERGIE & RENDEMENT (OUVERT PAR DÉFAUT — ID PRÉFIXÉS ep-*) ==================== -->
+    <section id="ep-section" data-section="efficiencyRatio" class="glass-card tw-collapsible rounded-2xl p-4 md:p-5 border border-fuchsia-500/30 space-y-4 transition-all duration-300">
+      <div class="tw-sec-header flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+        <div class="flex items-center space-x-3 min-w-0">
           <div class="w-8 h-8 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/35 flex items-center justify-center text-fuchsia-300 text-sm shrink-0">
             <i class="fa-solid fa-bolt-lightning"></i>
           </div>
@@ -1363,21 +1476,32 @@
           </div>
         </div>
 
-        <!-- Barre d'outils Simulation (débloquée uniquement en mode --preprod / Verbose) -->
-        <div id="ep-preprod-toolbar" class="hidden items-center gap-2 shrink-0 font-mono">
-          <button type="button" id="ep-btn-sim-toggle" onclick="epToggleSimulation()"
-            class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer">
-            <i id="ep-sim-icon" class="fa-solid fa-play text-[10px]"></i>
-            <span id="ep-sim-btn-label">Vider la batterie (600×)</span>
-          </button>
-          <button type="button" id="ep-btn-reset" onclick="epResetSimulation()"
-            class="px-2.5 py-1.5 rounded-lg bg-[#0A0E16] hover:bg-[#171E2E] border border-[#1E2638] text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer">
-            <i class="fa-solid fa-rotate-left text-[10px]"></i>
-            <span>Reset / Live</span>
-          </button>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div id="ep-ai-time-badge" class="text-sm md:text-[15px] font-mono flex items-center gap-2 text-fuchsia-300 font-semibold cursor-help"
+            title="Autonomie estimée d'inférence IA locale (Wh batterie restants ÷ puissance actuelle, ou ∞ sur secteur AC)">
+            <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400 ring-1 ring-fuchsia-200/70 shrink-0" id="ep-ai-time-dot"></span>
+            <span class="text-xs md:text-[13px] text-slate-300 font-medium" data-i18n="ep.remaining_ai_time">Temps d'IA Locale restant :</span>
+            <span id="ep-ai-time-val" class="tabular-nums font-extrabold text-fuchsia-200">--</span>
+          </div>
+          <span id="ep-hdr-summary" class="tw-kpi-summary font-mono text-xs text-fuchsia-200 bg-black/45 border border-fuchsia-500/30 px-2.5 py-1 rounded-lg">--</span>
+
+          <!-- Barre d'outils Simulation (débloquée uniquement en mode --preprod / Verbose) -->
+          <div id="ep-preprod-toolbar" class="hidden items-center gap-2 shrink-0 font-mono">
+            <button type="button" id="ep-btn-sim-toggle" onclick="epToggleSimulation()"
+              class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer">
+              <i id="ep-sim-icon" class="fa-solid fa-play text-[10px]"></i>
+              <span id="ep-sim-btn-label">Vider la batterie (600×)</span>
+            </button>
+            <button type="button" id="ep-btn-reset" onclick="epResetSimulation()"
+              class="px-2.5 py-1.5 rounded-lg bg-[#0A0E16] hover:bg-[#171E2E] border border-[#1E2638] text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer">
+              <i class="fa-solid fa-rotate-left text-[10px]"></i>
+              <span>Reset / Live</span>
+            </button>
+          </div>
         </div>
       </div>
 
+      <div class="sub-blocks space-y-4" id="ep-sub-blocks">
       <!-- Canevas Vectoriel SVG 3 Colonnes Connectées (1 ÷ 2 = 3) -->
       <div class="bg-[#080B10] border border-[#1E2638] rounded-xl p-2 sm:p-3.5 overflow-hidden">
         <svg id="ep-svg-canvas" viewBox="0 0 960 390" class="w-full h-auto select-none">
@@ -1655,6 +1779,16 @@
           </div>
         </div>
       </div>
+      </div>
+
+      <div class="tw-bottom-toggle-row">
+        <button type="button" onclick="toggleSection('efficiencyRatio')"
+          class="text-[11px] font-mono text-slate-400/80 hover:text-fuchsia-300 underline-offset-4 hover:underline transition inline-flex items-center gap-1 cursor-pointer">
+          <span class="tw-lbl-expand" data-i18n="section.expand_link">Déplier</span>
+          <span class="tw-lbl-collapse" data-i18n="section.collapse_link">Replier</span>
+          <span class="tw-bottom-arrow text-[10px] leading-none" aria-hidden="true">▾</span>
+        </button>
+      </div>
     </section>
   </main>
 
@@ -1680,6 +1814,13 @@
         "header.help_btn": "Aide",
         "header.pause_btn": "Pause",
         "header.resume_btn": "Live",
+        "header.expand_all": "Déplier",
+        "header.collapse_all": "Replier",
+        "header.toggle_all_tooltip": "Déplier ou replier tous les blocs en 1 clic",
+        "section.expand_link": "Déplier",
+        "section.collapse_link": "Replier",
+        "cloud.summary_tooltip": "TPM (Tokens Per Minute) : part du plafond de tokens/min consommée sur 60s glissantes · RPD (Requests Per Day) : requêtes API envoyées sur 24h / quota journalier max",
+        "memory.gen_served_tooltip": "Générés Loc : tokens de réponse produits localement par le moteur actif · Servis : volume total de tokens traités localement (prompts d'entrée lus + tokens générés)",
         "nav.session": "SESSION",
         "nav.1h": "1H",
         "nav.24h": "24H",
@@ -1781,6 +1922,7 @@
         "ep.badge": "PARITÉ ÉNERGIE & FLUX",
         "ep.title": "DÉBIT (tok/s) ÷ PUISSANCE (W) = RENDEMENT (tok/J)",
         "ep.subtitle": "Conversion temps réel Vitesse · Watts · Stock Batterie/AC vers Efficacité",
+        "ep.remaining_ai_time": "Temps d'IA Locale restant :",
 
         "cloud.section_title": "INFOS ET QUOTAS D'UTILISATION DU SERVICE CLOUD BASED",
         "cloud.provider": "{provider_name} · {provider_tier}",
@@ -1869,6 +2011,13 @@
         "header.help_btn": "Help",
         "header.pause_btn": "Pause",
         "header.resume_btn": "Resume",
+        "header.expand_all": "Expand",
+        "header.collapse_all": "Collapse",
+        "header.toggle_all_tooltip": "Expand or collapse all sections in 1 click",
+        "section.expand_link": "Expand",
+        "section.collapse_link": "Collapse",
+        "cloud.summary_tooltip": "TPM (Tokens Per Minute): share of the tokens/min ceiling used over a 60s sliding window · RPD (Requests Per Day): API requests sent over 24h / daily max quota",
+        "memory.gen_served_tooltip": "Local Gen: completion tokens generated locally by the active engine · Served: total token volume processed locally (input prompts read + generated tokens)",
         "nav.session": "SESSION",
         "nav.1h": "1H",
         "nav.24h": "24H",
@@ -1969,7 +2118,8 @@
         "hardware.battery.ai_runtime": "AI Battery Life",
         "ep.badge": "ENERGY & TOKEN PARITY",
         "ep.title": "THROUGHPUT (tok/s) ÷ POWER (W) = EFFICIENCY (tok/J)",
-        "ep.subtitle": "Real-time Speed · Watts · Battery/AC Tank to Joules Efficiency",
+        "ep.subtitle": "Real-time Speed · Watts · Battery/AC Stock to Efficiency conversion",
+        "ep.remaining_ai_time": "Remaining Local AI Time:",
 
         "cloud.section_title": "CLOUD BASED SERVICE INFOS AND QUOTAS",
         "cloud.provider": "{provider_name} · {provider_tier}",
@@ -2188,8 +2338,8 @@
       if (vBtn) {
         vBtn.title = t('header.verbose_tooltip');
         vBtn.className = verboseMode
-          ? 'px-2.5 py-1 rounded-lg bg-cyan-500/35 hover:bg-cyan-500/45 text-white border border-cyan-300 flex items-center gap-1.5 font-bold transition cursor-pointer shrink-0 shadow-[0_0_10px_rgba(34,211,238,0.28)]'
-          : 'px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/55 flex items-center gap-1.5 font-semibold transition cursor-pointer shrink-0';
+          ? 'px-2.5 py-1 rounded-lg bg-slate-700/70 text-white border border-slate-500/50 flex items-center gap-1.5 transition cursor-pointer shrink-0'
+          : 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1.5 transition cursor-pointer shrink-0';
       }
 
       if (verboseMode) {
@@ -2317,6 +2467,11 @@
     function updateDynamicLabels() {
       const vBtn = document.getElementById('header-verbose-btn');
       if (vBtn) vBtn.title = t('header.verbose_tooltip');
+      if (typeof syncHeaderCollapseAllBtn === 'function') syncHeaderCollapseAllBtn();
+      const cloudSumEl = document.getElementById('hdr-cloud-summary');
+      if (cloudSumEl) cloudSumEl.title = t('cloud.summary_tooltip');
+      const genServGrp = document.getElementById('hdr-gen-serv-group');
+      if (genServGrp) genServGrp.title = t('memory.gen_served_tooltip');
       const infTitleEl = document.getElementById('local-inference-block-title');
       if (infTitleEl) infTitleEl.textContent = t("inference.local.block_title");
       const heroBadge = document.getElementById('hero-backend-badge');
@@ -2483,6 +2638,14 @@
       const drawer = document.getElementById('local-llm-config-drawer');
       const chev = document.getElementById('local-llm-config-chevron');
       if (drawer && chev) {
+        const willOpen = drawer.classList.contains('hidden');
+        if (willOpen && collapsedSections.localInference) {
+          collapsedSections.localInference = false;
+          saveCollapsedSections();
+          applySectionCollapseState('localInference');
+          focusFirstSessionDetail('localInference');
+          syncHeaderCollapseAllBtn();
+        }
         drawer.classList.toggle('hidden');
         chev.classList.toggle('rotate-180', !drawer.classList.contains('hidden'));
       }
@@ -3900,8 +4063,8 @@
       if (!cfgBtn || !modal) return;
       const isOpen = !modal.classList.contains('hidden');
       cfgBtn.className = isOpen
-        ? 'px-2.5 py-1 rounded-lg bg-indigo-500/35 hover:bg-indigo-500/45 text-white border border-indigo-300 flex items-center gap-1.5 font-bold transition cursor-pointer shrink-0 shadow-[0_0_10px_rgba(99,102,241,0.28)]'
-        : 'px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/45 flex items-center gap-1.5 font-semibold transition cursor-pointer shrink-0';
+        ? 'px-2.5 py-1 rounded-lg bg-slate-700/70 text-white border border-slate-500/50 flex items-center gap-1.5 transition cursor-pointer shrink-0'
+        : 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1.5 transition cursor-pointer shrink-0';
     }
 
     function togglePortsConfigModal() {
@@ -4396,7 +4559,11 @@
         cloudSessionsCache = Array.isArray(cq.sessions) ? cq.sessions : [];
         syncCloudQuotaReadout();
         renderCloudModelsBar();
-        renderCloudSessionsList();
+        if (pendingAutoExpandCloudSession && !collapsedSections.cloudQuotas) {
+          focusFirstSessionDetail('cloudQuotas');
+        } else {
+          renderCloudSessionsList();
+        }
       }
 
       setTopology(Number(data.active_topology || 1), { silent: true });
@@ -4413,7 +4580,11 @@
           heroBadge.innerHTML = `<i class="fa-solid ${iconCls} text-[10px]"></i> ${escapeHtml(badgeTxt)}`;
         }
       }
-      renderLocalSessionsList();
+      if (pendingAutoExpandLocalSession && !collapsedSections.localInference) {
+        focusFirstSessionDetail('localInference');
+      } else {
+        renderLocalSessionsList();
+      }
       renderExtraEngines();
       renderEndpointsConfig();
       updateUI();
@@ -4607,7 +4778,101 @@
 
       updateApuDonutAndCards(lastIpcPayload?.apu_pool_128g || null, lastIpcPayload?.inference_engines || null);
       epSyncFromIpc(lastIpcPayload);
+      updateCollapsedHeaderSummaries();
       drawSparkline();
+    }
+
+    function updateCollapsedHeaderSummaries() {
+      // 0. Pipeline summary
+      const pipeSumEl = document.getElementById('hdr-pipeline-summary');
+      if (pipeSumEl) {
+        const chains = Array.isArray(lastIpcPayload?.active_chains) ? lastIpcPayload.active_chains : [];
+        if (chains.length > 0) {
+          const txt = chains
+            .map(c => `${c.state === 'LIVE' ? '● LIVE' : '○ READY'} ${c.short_label || c.id}`)
+            .join('  ·  ');
+          pipeSumEl.textContent = txt;
+          const hasLive = chains.some(c => c.state === 'LIVE');
+          pipeSumEl.className = hasLive
+            ? 'tw-kpi-summary font-mono text-xs text-white bg-slate-800/90 border border-slate-400/60 px-2.5 py-1 rounded-lg font-semibold'
+            : 'tw-kpi-summary font-mono text-xs text-slate-300 bg-black/40 border border-slate-600/45 px-2.5 py-1 rounded-lg';
+        } else {
+          pipeSumEl.textContent = `Topo #${activeTopology}`;
+        }
+      }
+
+      // 1. Cloud Quotas summary + Smart Alert 429 + Tooltip TPM/RPD
+      const cloudSumEl = document.getElementById('hdr-cloud-summary');
+      if (cloudSumEl) {
+        const tpmPct = Math.min(100, Math.round((state.cloudTpm / Math.max(1, state.cloudTpmMax)) * 100));
+        const rpdMaxStr = state.cloudRpdCeiling >= 1000
+          ? `${(state.cloudRpdCeiling / 1000).toFixed(state.cloudRpdCeiling % 1000 === 0 ? 0 : 1)}k`
+          : `${state.cloudRpdCeiling}`;
+        cloudSumEl.title = t('cloud.summary_tooltip');
+        if (tpmPct >= 85) {
+          cloudSumEl.textContent = `[WARN 429] TPM ${tpmPct}% · RPD ${state.cloudRpdCurrent}/${rpdMaxStr}`;
+          cloudSumEl.className = 'tw-kpi-summary font-mono text-xs text-red-200 bg-red-500/20 border border-red-400/60 px-2.5 py-1 rounded-lg font-bold cursor-help';
+        } else {
+          cloudSumEl.textContent = `TPM ${tpmPct}% · RPD ${state.cloudRpdCurrent}/${rpdMaxStr}`;
+          cloudSumEl.className = 'tw-kpi-summary font-mono text-xs text-amber-200 bg-black/45 border border-amber-500/30 px-2.5 py-1 rounded-lg cursor-help';
+        }
+      }
+
+      // 2. Local Inference summary + Smart Alert Context
+      const locSumEl = document.getElementById('hdr-local-summary');
+      if (locSumEl) {
+        const ctxPct = Math.min(100, Math.round((state.ctxUsed / Math.max(1, state.ctxMax)) * 100));
+        const usedK = (state.ctxUsed / 1000).toFixed(1);
+        const maxK = (state.ctxMax / 1000).toFixed(1);
+        const spd = Number(state.tgSpeed || 0).toFixed(1);
+        if (ctxPct >= 85) {
+          locSumEl.textContent = `[WARN CTX] ${spd} t/s · KV ${ctxPct}% (${usedK}k/${maxK}k)`;
+          locSumEl.className = 'tw-kpi-summary font-mono text-xs text-red-200 bg-red-500/20 border border-red-400/60 px-2.5 py-1 rounded-lg font-bold';
+        } else {
+          locSumEl.textContent = `${spd} t/s · KV ${ctxPct}% (${usedK}k/${maxK}k)`;
+          locSumEl.className = 'tw-kpi-summary font-mono text-xs text-sky-200 bg-black/45 border border-sky-500/30 px-2.5 py-1 rounded-lg';
+        }
+      }
+
+      // 3. Engines & Unified Memory summary + Smart Alert GTT Ceiling
+      const memSumEl = document.getElementById('hdr-memory-summary');
+      if (memSumEl) {
+        const apu = lastIpcPayload?.apu_pool_128g || {};
+        const hw = lastIpcPayload?.hardware_amd || {};
+        const totalGb = apu.total_gb != null ? Number(apu.total_gb).toFixed(1) : (runtimeConfig.apu_total_gb || '--');
+        const aiGb = Number(apu.total_ai_gb ?? apu.vulkan_gb ?? 0).toFixed(1);
+        const aiPct = Number(apu.total_ai_pct ?? 0).toFixed(0);
+        const freeGb = Number(apu.free_gb ?? 0).toFixed(1);
+        const vramU = Number(hw.vram_used_gb ?? 0).toFixed(1);
+        const gttU = Number(hw.gtt_used_gb ?? 0).toFixed(1);
+        const gttPct = Number(hw.gtt_pct ?? 0);
+        if (gttPct >= 90) {
+          memSumEl.textContent = `[CRIT GTT ${gttPct}%] APU ${totalGb} Go · IA ${aiGb} Go · ${vramU}G VRAM + ${gttU}G GTT · Libre ${freeGb} Go`;
+          memSumEl.className = 'tw-kpi-summary font-mono text-xs text-red-200 bg-red-500/20 border border-red-400/60 px-2.5 py-1 rounded-lg font-bold shrink-0';
+        } else {
+          memSumEl.textContent = `APU ${totalGb} Go · IA ${aiGb} Go (${aiPct}%) · ${vramU}G VRAM + ${gttU}G GTT · Libre ${freeGb} Go`;
+          memSumEl.className = 'tw-kpi-summary font-mono text-xs text-violet-200 bg-black/45 border border-violet-500/30 px-2.5 py-1 rounded-lg shrink-0';
+        }
+      }
+
+      // 4. Hardware & AMD Indicators summary + Thermal [OK]/[WARN]/[CRIT]
+      const hwSumEl = document.getElementById('hdr-hw-summary');
+      if (hwSumEl) {
+        const hw = lastIpcPayload?.hardware_amd || {};
+        const gpuB = Number(hw.gpu_busy_pct ?? state.gpuBusy ?? 0);
+        const edgeC = Number(hw.gpu_edge_temp_c ?? state.edgeTemp ?? 0);
+        const socC = Number(hw.soc_tctl_temp_c ?? state.socTemp ?? 0);
+        const watts = Number(hw.gfx_power_w ?? state.powerWatts ?? 0);
+        const stTemp = hw.gpu_temp_status || (edgeC >= 85 ? 'CRIT' : (edgeC >= 65 ? 'WARN' : 'OK'));
+        hwSumEl.textContent = `GPU ${gpuB}% · Edge ${edgeC}°C [${stTemp}] · SoC ${socC}°C · ${watts} W`;
+        if (stTemp === 'CRIT' || edgeC >= 82) {
+          hwSumEl.className = 'tw-kpi-summary font-mono text-xs text-red-200 bg-red-500/20 border border-red-400/60 px-2.5 py-1 rounded-lg font-bold';
+        } else if (stTemp === 'WARN' || edgeC >= 72) {
+          hwSumEl.className = 'tw-kpi-summary font-mono text-xs text-orange-200 bg-orange-500/20 border border-orange-400/55 px-2.5 py-1 rounded-lg font-semibold';
+        } else {
+          hwSumEl.className = 'tw-kpi-summary font-mono text-xs text-slate-200 bg-black/45 border border-slate-500/35 px-2.5 py-1 rounded-lg';
+        }
+      }
     }
 
     // ==================== CONTRÔLEUR PARITÉ ÉNERGIE & FLUX (ep-*) ====================
@@ -4875,6 +5140,22 @@
 
       const stop1 = document.getElementById('ep-tank-stop-1');
       const stop2 = document.getElementById('ep-tank-stop-2');
+      const parseAiMin = (liveStr, fbHours) => {
+        if (liveStr && typeof liveStr === 'string' && liveStr !== 'AC') {
+          const hm = liveStr.match(/(\d+)\s*h\s*(\d+)\s*m/i);
+          if (hm) return parseInt(hm[1], 10) * 60 + parseInt(hm[2], 10);
+          const ho = liveStr.match(/(\d+)\s*h/i);
+          if (ho) return parseInt(ho[1], 10) * 60;
+          const mo = liveStr.match(/(\d+)\s*m/i);
+          if (mo) return parseInt(mo[1], 10);
+        }
+        return Math.max(0, Math.round(Number(fbHours || 0) * 60));
+      };
+      const aiMinLeft = parseAiMin((!manualOverride && !isSimulating) ? epState.liveAiRuntime : null, autonomyHours);
+      const localAiTimeLabel = isAC
+        ? (isEn ? 'Remaining Local AI Time: ∞' : "Temps d'IA Locale restant : ∞")
+        : (isEn ? `Remaining Local AI Time: ${aiMinLeft} min` : `Temps d'IA Locale restant : ${aiMinLeft} min`);
+
       if (isAC) {
         stop1?.setAttribute('stop-color', '#38BDF8');
         stop2?.setAttribute('stop-color', '#0284C7');
@@ -4884,7 +5165,7 @@
         setTxt('ep-svg-energy-joules', energyWh > 0
           ? (isEn ? `Continuous supply (Batt ${epFmtDec(energyWh, 1)} Wh)` : `Réserve continue (Batt ${epFmtDec(energyWh, 1)} Wh)`)
           : (isEn ? 'Unlimited AC supply' : 'Réserve illimitée sur secteur'));
-        setTxt('ep-svg-energy-autonomy', isEn ? 'Runtime: Unlimited on AC' : 'Autonomie : Illimitée sur secteur');
+        setTxt('ep-svg-energy-autonomy', localAiTimeLabel);
       } else {
         setTxt('ep-svg-source-title', isEn ? 'BATTERY (STORED ENERGY)' : 'BATTERIE (ÉNERGIE STOCKÉE)');
         setTxt('ep-svg-bat-inside-label', `${tankPct}%`);
@@ -4900,11 +5181,7 @@
         }
         setTxt('ep-svg-energy-wh', `${epFmtDec(energyWh, 1)} Wh`);
         setTxt('ep-svg-energy-joules', `= ${epFmtInt(energyJoules)} Joules`);
-        const aiRtStr = (!manualOverride && !isSimulating && epState.liveAiRuntime) ? epState.liveAiRuntime : epFmtHours(autonomyHours);
-        const idleRtStr = (!manualOverride && !isSimulating && epState.liveIdleRuntime) ? epState.liveIdleRuntime : epFmtHours(idleHours);
-        setTxt('ep-svg-energy-autonomy', isEn
-          ? `AI Runtime: ${aiRtStr} (Idle: ${idleRtStr})`
-          : `Autonomie IA : ${aiRtStr} (Idle: ${idleRtStr})`);
+        setTxt('ep-svg-energy-autonomy', localAiTimeLabel);
       }
 
       // 4. Liaisons horizontales & Colonne Droite : Rendement tok/J
@@ -4968,6 +5245,29 @@
       setTxt('ep-svg-total-calc', isAC
         ? (isEn ? `${epFmtDec(safeSpeed, 1)} tok/s continuous` : `${epFmtDec(safeSpeed, 1)} tok/s en continu`)
         : `${epFmtInt(energyJoules)} J × ${epFmtDec(effTokPerJ, 2)} tok/J`);
+
+      const epAiBadge = document.getElementById('ep-ai-time-badge');
+      const epAiDot = document.getElementById('ep-ai-time-dot');
+      const epAiVal = document.getElementById('ep-ai-time-val');
+      if (epAiVal) {
+        epAiVal.textContent = isAC ? '∞' : `${aiMinLeft} min`;
+      }
+      if (epAiBadge && epAiDot && epAiVal) {
+        if (!isAC && aiMinLeft <= 15) {
+          epAiBadge.className = 'text-sm md:text-[15px] font-mono flex items-center gap-2 text-red-400 font-semibold cursor-help';
+          epAiDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 ring-1 ring-red-200/70 shrink-0';
+          epAiVal.className = 'tabular-nums font-extrabold text-red-300';
+        } else {
+          epAiBadge.className = 'text-sm md:text-[15px] font-mono flex items-center gap-2 text-fuchsia-300 font-semibold cursor-help';
+          epAiDot.className = 'w-2.5 h-2.5 rounded-full bg-fuchsia-400 ring-1 ring-fuchsia-200/70 shrink-0';
+          epAiVal.className = 'tabular-nums font-extrabold text-fuchsia-200';
+        }
+      }
+
+      const epHdrSum = document.getElementById('ep-hdr-summary');
+      if (epHdrSum) {
+        epHdrSum.textContent = `${epFmtDec(safeSpeed, 1)} tok/s ÷ ${epFmtDec(safePower, 0)} W = ${epFmtDec(effTokPerJ, 2)} tok/J`;
+      }
     }
 
     function epSetPowerSource(source, isUserAction = false) {
@@ -5118,7 +5418,7 @@
       const fDot = document.getElementById('footer-daemon-dot');
       if (pollingRunning) {
         if (icon) icon.className = 'fa-solid fa-pause text-[11px]';
-        if (btn) btn.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/45 flex items-center gap-1.5 font-semibold transition cursor-pointer shrink-0';
+        if (btn) btn.className = 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1.5 transition cursor-pointer shrink-0';
         if (lbl) {
           lbl.setAttribute('data-i18n', 'header.pause_btn');
           lbl.textContent = t('header.pause_btn');
@@ -5129,7 +5429,7 @@
         pollIpcState();
       } else {
         if (icon) icon.className = 'fa-solid fa-play text-[11px]';
-        if (btn) btn.className = 'px-2.5 py-1 rounded-lg bg-red-500/25 hover:bg-red-500/35 text-red-200 border border-red-400/60 flex items-center gap-1.5 font-bold transition cursor-pointer shrink-0';
+        if (btn) btn.className = 'px-2.5 py-1 rounded-lg bg-slate-700/70 text-white border border-slate-500/50 flex items-center gap-1.5 transition cursor-pointer shrink-0';
         if (lbl) {
           lbl.setAttribute('data-i18n', 'header.resume_btn');
           lbl.textContent = t('header.resume_btn');
@@ -5138,6 +5438,173 @@
         if (fDot) fDot.className = 'w-2 h-2 rounded-full bg-red-400 shrink-0';
         triggerToast('Polling en pause');
       }
+    }
+
+    // ==================== GESTIONNAIRE COLLAPSE / EXPAND PAR BLOC ====================
+    const COLLAPSE_STORAGE_KEY = 'tokenwatcher_collapsed_sections_v2';
+    const defaultCollapsedState = {
+      executionPipeline: false, // Ouvert par défaut
+      cloudQuotas: true,
+      localInference: true,
+      enginesMemory: true,
+      hardwareIndicators: true,
+      efficiencyRatio: false,   // Ouvert par défaut
+    };
+
+    function loadCollapsedSections() {
+      try {
+        const raw = localStorage.getItem(COLLAPSE_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return { ...defaultCollapsedState, ...(parsed && typeof parsed === 'object' ? parsed : {}) };
+      } catch (_) {
+        return { ...defaultCollapsedState };
+      }
+    }
+
+    const collapsedSections = loadCollapsedSections();
+    let pendingAutoExpandCloudSession = !collapsedSections.cloudQuotas;
+    let pendingAutoExpandLocalSession = !collapsedSections.localInference;
+
+    function focusFirstSessionDetail(sectionKey) {
+      if (sectionKey === 'cloudQuotas') {
+        const body = document.getElementById('cloud-sessions-drawer-body');
+        const chev = document.getElementById('cloud-sessions-chevron');
+        if (body) body.classList.remove('hidden');
+        if (chev) chev.classList.add('rotate-180');
+        showAllCloudSessions = false;
+
+        const allSess = Array.isArray(cloudSessionsCache) ? cloudSessionsCache : [];
+        const filtered = allSess.filter(s => {
+          const matchModel = selectedCloudModel === 'ALL' || s.model === selectedCloudModel;
+          const sProf = String(s.profile || (s.source === 'opencode' ? 'opencode' : 'default'));
+          const matchProf = selectedCloudProfile === 'ALL' || sProf === selectedCloudProfile;
+          return matchModel && matchProf;
+        });
+
+        expandedCloudSessionIds.clear();
+        if (filtered.length === 0) {
+          pendingAutoExpandCloudSession = true;
+          renderCloudSessionsList();
+          return;
+        }
+        const topCloud = filtered.slice(0, 3);
+        const firstSess = topCloud.find(s => s.id && s.status === 'ACTIVE') || topCloud.find(s => s.id);
+        if (firstSess && firstSess.id) {
+          expandedCloudSessionIds.add(String(firstSess.id));
+        }
+        pendingAutoExpandCloudSession = false;
+        renderCloudSessionsList();
+      } else if (sectionKey === 'localInference') {
+        const body = document.getElementById('local-sessions-drawer-body');
+        const chev = document.getElementById('local-sessions-chevron');
+        if (body) body.classList.remove('hidden');
+        if (chev) chev.classList.add('rotate-180');
+        showAllLocalSessions = false;
+
+        const allLoc = Array.isArray(localSessionsCache) ? localSessionsCache : [];
+        const eligible = allLoc.filter(s => s && s.id && Number(s.tokens_total || 0) > 0);
+
+        expandedLocalSessionIds.clear();
+        if (eligible.length === 0) {
+          pendingAutoExpandLocalSession = true;
+          renderLocalSessionsList();
+          return;
+        }
+        const topLoc = eligible.slice(0, 3);
+        const firstLoc = topLoc.find(s => s.status === 'ACTIVE') || topLoc[0];
+        if (firstLoc && firstLoc.id) {
+          expandedLocalSessionIds.add(String(firstLoc.id));
+        }
+        pendingAutoExpandLocalSession = false;
+        renderLocalSessionsList();
+      }
+    }
+
+    function saveCollapsedSections() {
+      try {
+        localStorage.setItem(COLLAPSE_STORAGE_KEY, JSON.stringify(collapsedSections));
+      } catch (_) {
+        /* Fallback mémoire si localStorage indisponible */
+      }
+    }
+
+    function applySectionCollapseState(sectionKey) {
+      const card = document.querySelector(`[data-section="${sectionKey}"]`);
+      if (!card) return;
+      const isCollapsed = Boolean(collapsedSections[sectionKey]);
+      card.classList.toggle('is-collapsed', isCollapsed);
+      const toggleBtn = card.querySelector('.tw-bottom-toggle-row button');
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
+      }
+      if (!isCollapsed && sectionKey === 'hardwareIndicators') {
+        requestAnimationFrame(drawSparkline);
+      }
+    }
+
+    function syncHeaderCollapseAllBtn() {
+      const btn = document.getElementById('header-collapse-all-btn');
+      const icon = document.getElementById('header-collapse-all-icon');
+      const lbl = document.getElementById('header-collapse-all-label');
+      if (!btn) return;
+      btn.title = t('header.toggle_all_tooltip');
+      const detailKeys = ['cloudQuotas', 'localInference', 'enginesMemory', 'hardwareIndicators', 'efficiencyRatio'];
+      const anyCollapsed = detailKeys.some(k => Boolean(collapsedSections[k]));
+      btn.className = anyCollapsed
+        ? 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1.5 transition cursor-pointer shrink-0'
+        : 'px-2.5 py-1 rounded-lg bg-slate-700/70 text-white border border-slate-500/50 flex items-center gap-1.5 transition cursor-pointer shrink-0';
+      if (icon) icon.textContent = anyCollapsed ? '▾' : '▸';
+      if (lbl) {
+        const i18nKey = anyCollapsed ? 'header.expand_all' : 'header.collapse_all';
+        lbl.setAttribute('data-i18n', i18nKey);
+        lbl.textContent = t(i18nKey);
+      }
+    }
+
+    function toggleSection(sectionKey) {
+      if (!(sectionKey in collapsedSections)) return;
+      const wasCollapsed = Boolean(collapsedSections[sectionKey]);
+      collapsedSections[sectionKey] = !wasCollapsed;
+      saveCollapsedSections();
+      applySectionCollapseState(sectionKey);
+      if (wasCollapsed && (sectionKey === 'cloudQuotas' || sectionKey === 'localInference')) {
+        focusFirstSessionDetail(sectionKey);
+      } else if (!wasCollapsed) {
+        if (sectionKey === 'cloudQuotas') pendingAutoExpandCloudSession = false;
+        if (sectionKey === 'localInference') pendingAutoExpandLocalSession = false;
+      }
+      syncHeaderCollapseAllBtn();
+    }
+
+    function toggleAllSections() {
+      const detailKeys = ['cloudQuotas', 'localInference', 'enginesMemory', 'hardwareIndicators', 'efficiencyRatio'];
+      const shouldExpand = detailKeys.some(k => Boolean(collapsedSections[k]));
+      if (shouldExpand) {
+        const wasCloudCollapsed = Boolean(collapsedSections.cloudQuotas);
+        const wasLocalCollapsed = Boolean(collapsedSections.localInference);
+        Object.keys(collapsedSections).forEach(k => {
+          collapsedSections[k] = false;
+          applySectionCollapseState(k);
+        });
+        if (wasCloudCollapsed) focusFirstSessionDetail('cloudQuotas');
+        if (wasLocalCollapsed) focusFirstSessionDetail('localInference');
+      } else {
+        collapsedSections.executionPipeline = false;
+        applySectionCollapseState('executionPipeline');
+        detailKeys.forEach(k => {
+          collapsedSections[k] = true;
+          applySectionCollapseState(k);
+        });
+        pendingAutoExpandCloudSession = false;
+        pendingAutoExpandLocalSession = false;
+      }
+      saveCollapsedSections();
+      syncHeaderCollapseAllBtn();
+    }
+
+    function applyAllCollapsedStates() {
+      Object.keys(collapsedSections).forEach(applySectionCollapseState);
+      syncHeaderCollapseAllBtn();
     }
 
     function setViewMode(mode) {
@@ -5172,6 +5639,9 @@
         secPipeline.classList.add('hidden');
         secSlots.classList.add('hidden');
         secSilicon.classList.remove('hidden');
+        collapsedSections.hardwareIndicators = false;
+        applySectionCollapseState('hardwareIndicators');
+        syncHeaderCollapseAllBtn();
         if (silMemGauges) {
           silMemGauges.classList.remove('hidden');
           silMemGauges.classList.add('grid');
@@ -5223,9 +5693,11 @@
     window.addEventListener('resize', drawSparkline);
 
     window.onload = async function() {
+      applyAllCollapsedStates();
       applyVerboseMode();
       applyLanguage();
       applyVerboseMode();
+      applyAllCollapsedStates();
       setConnectionStatus(false);
       setTopology(1, { silent: true });
       renderEndpointsConfig();
@@ -5234,6 +5706,7 @@
       drawSparkline();
       await loadExternalI18n();
       applyVerboseMode();
+      applyAllCollapsedStates();
       await pollIpcState();
     };
   </script>
