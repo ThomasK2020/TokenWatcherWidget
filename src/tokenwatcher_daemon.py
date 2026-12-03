@@ -44,7 +44,7 @@ DEFAULT_PORTS_CONFIG: Dict[str, Any] = {
         "polling_interval_sec": 1.0,
     },
     "efficiency": {
-        "electricity_eur_per_kwh": 0.20,
+        "electricity_eur_per_kwh": 0.25,
         "discrete_ref_tok_per_j": 0.28,
         "discrete_ref_label": "GPU discret 300W (~0.28 tok/J)",
     },
@@ -563,6 +563,70 @@ class TokenWatcherDaemon:
             "local_time_windows": local_windows,
         }
 
+    @staticmethod
+    def _detect_live_opencode_process() -> tuple[bool, bool]:
+        """
+        Inspecte /proc (stdlib pure, zéro subprocess) pour savoir :
+        1) si un processus CLI `opencode` est actif en ce moment (hors proxy python),
+        2) s'il a un processus `hermes` dans sa chaîne de parents PPID (délégation hybride).
+        """
+        uid = os.getuid()
+        opencode_pids: List[int] = []
+        ppid_map: Dict[int, int] = {}
+        comm_map: Dict[int, str] = {}
+
+        proc_root = Path("/proc")
+        if not proc_root.exists():
+            return False, False
+
+        for entry in proc_root.iterdir():
+            name = entry.name
+            if not name.isdigit():
+                continue
+            pid = int(name)
+            try:
+                if entry.stat().st_uid != uid:
+                    continue
+                raw_cmd = (entry / "cmdline").read_bytes()
+                if not raw_cmd:
+                    continue
+                parts = [p.decode("utf-8", errors="ignore") for p in raw_cmd.split(b"\x00") if p]
+                if not parts:
+                    continue
+                exe_base = Path(parts[0]).name.lower()
+                joined = " ".join(parts).lower()
+                comm_map[pid] = joined
+                stat_txt = (entry / "stat").read_text(encoding="utf-8", errors="ignore")
+                rparen = stat_txt.rfind(")")
+                if rparen != -1:
+                    fields = stat_txt[rparen + 2 :].split()
+                    if len(fields) >= 2 and fields[1].isdigit():
+                        ppid_map[pid] = int(fields[1])
+
+                is_proxy = "opencode-proxy" in joined or "lemonade-opencode-proxy" in joined
+                if not is_proxy and (
+                    exe_base == "opencode"
+                    or any(Path(a).name.lower() == "opencode" for a in parts[:3])
+                ):
+                    opencode_pids.append(pid)
+            except OSError:
+                continue
+
+        if not opencode_pids:
+            return False, False
+
+        for oc_pid in opencode_pids:
+            cur = ppid_map.get(oc_pid, 0)
+            hops = 0
+            while cur > 1 and hops < 12:
+                parent_cmd = comm_map.get(cur, "")
+                if "hermes" in parent_cmd:
+                    return True, True
+                cur = ppid_map.get(cur, 0)
+                hops += 1
+
+        return True, False
+
     def _build_active_chains(
         self,
         services: Dict[str, Any],
@@ -579,6 +643,7 @@ class TokenWatcherDaemon:
         vk_port = int(services["vulkan"]["port"])
         vllm_port = int(services["vllm_rocm"]["port"])
         webui_port = int(services["open_webui"]["port"])
+        oc_proc_live, oc_from_hermes_ppid = self._detect_live_opencode_process()
 
         # 1. Filière Cloud API (Hermes multi-profils / OpenCode Cloud)
         cq = sqlite_data.get("cloud_quotas") or {}
@@ -610,22 +675,31 @@ class TokenWatcherDaemon:
                 if m_lbl and m_lbl not in models_c:
                     models_c.append(m_lbl)
 
+            profs_joined = " · ".join(hermes_profs[:3]) or "default"
             if hermes_profs and has_oc_cloud:
                 c_client_name = "HERMES + OPENCODE"
-                c_client_sub = f"Profils: {' · '.join(hermes_profs[:3])}"
+                c_client_sub = f"Profils: {profs_joined}"
+                c_sub_i18n: Dict[str, Any] = {"key": "pipeline.node.profile_multi", "params": {"profiles": profs_joined}}
                 c_client_icon = "fa-terminal"
             elif has_oc_cloud:
                 c_client_name = "OPENCODE CLI"
                 c_client_sub = "Session Cloud Directe"
+                c_sub_i18n = {"key": "pipeline.node.cloud_direct", "params": {}}
                 c_client_icon = "fa-code"
             else:
                 c_client_name = "HERMES CLI"
-                p_prefix = "Profils" if len(hermes_profs) > 1 else "Profil"
-                c_client_sub = f"{p_prefix}: {' · '.join(hermes_profs[:3]) or 'default'}"
+                is_multi_p = len(hermes_profs) > 1
+                p_prefix = "Profils" if is_multi_p else "Profil"
+                c_client_sub = f"{p_prefix}: {profs_joined}"
+                c_sub_i18n = {
+                    "key": "pipeline.node.profile_multi" if is_multi_p else "pipeline.node.profile_single",
+                    "params": {"profiles": profs_joined},
+                }
                 c_client_icon = "fa-terminal"
 
             tot_tools_c = sum(int(s.get("tool_calls") or 0) for s in rel_c)
             c_client_meta = f"{tot_tools_c} tools · {len(rel_c)} session{'s' if len(rel_c) > 1 else ''}"
+            c_meta_i18n = {"key": "pipeline.node.tools_sessions", "params": {"tools": tot_tools_c, "count": len(rel_c)}}
             prov_raw = str((rel_c[0].get("provider") if rel_c else "") or provider_name or "CLOUD")
             prov_clean = prov_raw.split(":")[0].split("/")[0].upper()
             mod_sub = (
@@ -649,7 +723,9 @@ class TokenWatcherDaemon:
                             "color": "violet" if (has_oc_cloud and not hermes_profs) else "indigo",
                             "name": c_client_name,
                             "sub": c_client_sub,
+                            "sub_i18n": c_sub_i18n,
                             "meta": c_client_meta,
+                            "meta_i18n": c_meta_i18n,
                             "status": "ACTIVE" if cloud_live else "OPEN",
                             "live": cloud_live,
                         },
@@ -670,24 +746,55 @@ class TokenWatcherDaemon:
         # 2. Filière Locale Vulkan / Lemonade (:13306 -> :8001)
         vk_online = bool(vulkan_card.get("online", False))
         vk_status = str(vulkan_card.get("status_label") or "OFFLINE")
-        vk_running = vk_online and ("RUN" in vk_status.upper())
+        vk_running = vk_online and ("RUN" in vk_status.upper() or int(vulkan_card.get("slots_active") or 0) > 0)
         l_sessions = list(sqlite_data.get("local_sessions") or [])
         active_l = [s for s in l_sessions if s.get("status") == "ACTIVE"]
+        # P2 : maintien LIVE pendant les appels d'outils entre 2 tours (<= 45s ou binaire opencode actif)
+        very_recent_l = [s for s in l_sessions if float(s.get("age_sec") or 999999) <= 45.0]
         warm_l = [s for s in l_sessions if s.get("status") == "OPEN" and float(s.get("age_sec") or 999999) <= 3600]
-        vk_live = bool(vk_running or active_l)
-        vk_ready = bool(not vk_live and (vk_online or warm_l))
+        ow_info = sqlite_data.get("openwebui") or {}
+        ow_age = (time.time() - float(ow_info.get("latest_ts") or 0.0)) if float(ow_info.get("latest_ts") or 0.0) > 0 else 999999.0
+        ow_active_on_vk = bool(vk_online and not bool(rocm_card.get("online", False)) and ow_age <= 60.0)
+        ow_warm_on_vk = bool(vk_online and not bool(rocm_card.get("online", False)) and ow_age <= 3600.0)
+        vk_live = bool(vk_running or active_l or (vk_online and (bool(very_recent_l) or oc_proc_live)) or ow_active_on_vk)
+        vk_ready = bool(not vk_live and (vk_online or warm_l or ow_warm_on_vk))
 
         if vk_live or vk_ready:
-            recent_l = active_l or warm_l or [s for s in l_sessions if float(s.get("age_sec") or 999999) <= 3600] or l_sessions[:1]
+            recent_l = (
+                active_l
+                or very_recent_l
+                or warm_l
+                or [s for s in l_sessions if float(s.get("age_sec") or 999999) <= 3600]
+                or l_sessions[:1]
+            )
             hm_loc = [s for s in recent_l if s.get("source") == "hermes"]
             oc_loc = [s for s in recent_l if s.get("source") == "opencode"]
+
+            # P1 : détection d'orchestration hybride Hermes (Cloud) ──► OpenCode (Local)
+            hm_cloud_candidates = [s for s in c_sessions if s.get("source") == "hermes"]
+            hybrid_hm_sessions: List[Dict[str, Any]] = []
+            if oc_loc and not hm_loc and hm_cloud_candidates:
+                oc_ref = oc_loc[0]
+                oc_start = float(oc_ref.get("started_at") or 0.0)
+                oc_upd = float(oc_ref.get("updated_at") or 0.0)
+                for hs in hm_cloud_candidates:
+                    h_start = float(hs.get("started_at") or 0.0)
+                    h_upd = float(hs.get("updated_at") or 0.0)
+                    overlaps_run = h_start > 0 and oc_start > 0 and (h_start - 60.0) <= oc_start <= (h_upd + 120.0)
+                    same_minute = oc_upd > 0 and h_upd > 0 and abs(h_upd - oc_upd) <= 300.0
+                    if oc_from_hermes_ppid or overlaps_run or same_minute:
+                        hybrid_hm_sessions.append(hs)
+
             vk_nodes: List[Dict[str, Any]] = []
             vk_topo = 1
             chain_head_lbl = "LOCALHOST"
 
-            if hm_loc and oc_loc:
-                profs_l = list(dict.fromkeys(str(s.get("profile") or "default") for s in hm_loc))
-                tools_hm = sum(int(s.get("tool_calls") or 0) for s in hm_loc)
+            if (hm_loc and oc_loc) or (hybrid_hm_sessions and oc_loc):
+                is_hybrid = bool(hybrid_hm_sessions and not hm_loc)
+                src_hm = hm_loc if hm_loc else hybrid_hm_sessions
+                profs_l = list(dict.fromkeys(str(s.get("profile") or "default") for s in src_hm))
+                profs_str = " · ".join(profs_l[:2]) or "default"
+                tools_hm = sum(int(s.get("tool_calls") or 0) for s in src_hm)
                 tools_oc = sum(int(s.get("tool_calls") or 0) for s in oc_loc)
                 chain_head_lbl = f"HERMES ({'·'.join(profs_l[:2])}) ──► OPENCODE"
                 vk_nodes.append(
@@ -696,9 +803,15 @@ class TokenWatcherDaemon:
                         "icon": "fa-terminal",
                         "color": "indigo",
                         "name": "HERMES CLI",
-                        "sub": f"Profil: {' · '.join(profs_l[:2])}",
-                        "meta": f"{tools_hm} tools · Orchestrateur",
-                        "status": "ACTIVE" if vk_live else "READY",
+                        "sub": f"Profil: {profs_str}",
+                        "sub_i18n": {"key": "pipeline.node.profile_single", "params": {"profiles": profs_str}},
+                        "meta": "Orchestrateur Hybride (Cloud ➔ Local)" if is_hybrid else f"{tools_hm} tools · Orchestrateur",
+                        "meta_i18n": (
+                            {"key": "pipeline.node.orchestrator_hybrid", "params": {}}
+                            if is_hybrid
+                            else {"key": "pipeline.node.orchestrator", "params": {"tools": tools_hm}}
+                        ),
+                        "status": "ACTIVE" if (vk_live or (is_hybrid and cloud_live)) else "READY",
                         "live": vk_live,
                     }
                 )
@@ -709,13 +822,16 @@ class TokenWatcherDaemon:
                         "color": "violet",
                         "name": "OPENCODE",
                         "sub": "Agent Build / Code",
+                        "sub_i18n": {"key": "pipeline.node.agent_build", "params": {}},
                         "meta": f"{tools_oc} tools · Local",
+                        "meta_i18n": {"key": "pipeline.node.tools_local", "params": {"tools": tools_oc}},
                         "status": "ACTIVE" if vk_live else "IDLE",
                         "live": vk_live,
                     }
                 )
             elif hm_loc:
                 profs_l = list(dict.fromkeys(str(s.get("profile") or "default") for s in hm_loc))
+                profs_str = " · ".join(profs_l[:2]) or "default"
                 tools_hm = sum(int(s.get("tool_calls") or 0) for s in hm_loc)
                 chain_head_lbl = f"HERMES ({'·'.join(profs_l[:2])})"
                 vk_nodes.append(
@@ -724,13 +840,15 @@ class TokenWatcherDaemon:
                         "icon": "fa-terminal",
                         "color": "indigo",
                         "name": "HERMES CLI",
-                        "sub": f"Profil: {' · '.join(profs_l[:2])}",
+                        "sub": f"Profil: {profs_str}",
+                        "sub_i18n": {"key": "pipeline.node.profile_single", "params": {"profiles": profs_str}},
                         "meta": f"{tools_hm} tools · Session Locale",
+                        "meta_i18n": {"key": "pipeline.node.session_local", "params": {"tools": tools_hm}},
                         "status": "ACTIVE" if vk_live else "OPEN",
                         "live": vk_live,
                     }
                 )
-            elif oc_loc:
+            elif oc_loc or oc_proc_live:
                 vk_topo = 2
                 tools_oc = sum(int(s.get("tool_calls") or 0) for s in oc_loc)
                 chain_head_lbl = "OPENCODE CLI"
@@ -741,8 +859,28 @@ class TokenWatcherDaemon:
                         "color": "violet",
                         "name": "OPENCODE CLI",
                         "sub": "Session TUI Autonome",
+                        "sub_i18n": {"key": "pipeline.node.tui_direct", "params": {}},
                         "meta": f"{tools_oc} tools · Direct",
+                        "meta_i18n": {"key": "pipeline.node.tools_direct", "params": {"tools": tools_oc}},
                         "status": "ACTIVE" if vk_live else "IDLE",
+                        "live": vk_live,
+                    }
+                )
+            elif ow_warm_on_vk or ow_active_on_vk:
+                ow_reqs = ow_info.get("requests") or []
+                first_prompt = str(ow_reqs[0].get("prompt") or "").strip() if ow_reqs else ""
+                chain_head_lbl = f"OPENWEBUI :{webui_port}"
+                vk_nodes.append(
+                    {
+                        "key": "webui_vk",
+                        "icon": "fa-globe",
+                        "color": "pink",
+                        "name": f"OPEN WEBUI :{webui_port}",
+                        "sub": first_prompt or "Portail Chat Local",
+                        "sub_i18n": None if first_prompt else {"key": "pipeline.node.webui_chat", "params": {}},
+                        "meta": f"{len(ow_reqs)} session(s) Web",
+                        "meta_i18n": {"key": "pipeline.node.webui_sessions", "params": {"count": len(ow_reqs)}},
+                        "status": "ACTIVE" if vk_live else "READY",
                         "live": vk_live,
                     }
                 )
@@ -754,8 +892,10 @@ class TokenWatcherDaemon:
                         "icon": "fa-network-wired",
                         "color": "cyan",
                         "name": "LOCALHOST",
-                        "sub": "OpenAI-compat API",
+                        "sub": "API OpenAI-compatible",
+                        "sub_i18n": {"key": "pipeline.node.openai_api", "params": {}},
                         "meta": "Moteur chargé en mémoire",
+                        "meta_i18n": {"key": "pipeline.node.loaded_mem", "params": {}},
                         "status": "IDLE",
                         "live": False,
                     }
@@ -770,8 +910,10 @@ class TokenWatcherDaemon:
                     "icon": "fa-arrows-left-right-to-line",
                     "color": "teal",
                     "name": f"PROXY :{proxy_port}",
-                    "sub": "Lemonade Router",
-                    "meta": "SSE Stream · OpenAI v1",
+                    "sub": "Routeur Lemonade",
+                    "sub_i18n": {"key": "pipeline.node.lemonade_router", "params": {}},
+                    "meta": "Flux SSE · OpenAI v1",
+                    "meta_i18n": {"key": "pipeline.node.sse_stream", "params": {}},
                     "status": "STREAM" if vk_live else "READY",
                     "live": vk_live,
                 }
@@ -803,13 +945,15 @@ class TokenWatcherDaemon:
         # 3. Filière Locale ROCm / vLLM (:8080 -> :8000)
         rc_online = bool(rocm_card.get("online", False))
         rc_reqs = int(rocm_card.get("running_reqs") or 0)
-        rc_live = bool(rc_online and rc_reqs > 0)
+        rc_ow_live = bool(rc_online and ow_age <= 45.0)
+        rc_live = bool(rc_online and (rc_reqs > 0 or rc_ow_live))
         rc_ready = bool(rc_online and not rc_live)
 
         if rc_live or rc_ready:
             rc_paged = int(rocm_card.get("paged_cache_pct") or 0)
             rc_spd = float(rocm_card.get("speed_tps") or 0.0)
             rc_mod = str(rocm_card.get("model") or "vLLM ROCm")
+            vllm_req_cnt = len(rocm_card.get("vllm_requests") or [])
             chains.append(
                 {
                     "id": "local_rocm",
@@ -824,9 +968,11 @@ class TokenWatcherDaemon:
                             "icon": "fa-globe",
                             "color": "pink",
                             "name": f"OPEN WEBUI :{webui_port}",
-                            "sub": "Portail Multi-Users",
-                            "meta": f"{len(rocm_card.get('vllm_requests') or [])} session(s) Web",
-                            "status": f"{rc_reqs} REQ" if rc_live else "READY",
+                            "sub": "Portail Multi-Utilisateurs",
+                            "sub_i18n": {"key": "pipeline.node.webui_multi", "params": {}},
+                            "meta": f"{vllm_req_cnt} session(s) Web",
+                            "meta_i18n": {"key": "pipeline.node.webui_sessions", "params": {"count": vllm_req_cnt}},
+                            "status": f"{max(1, rc_reqs)} REQ" if rc_live else "READY",
                             "live": rc_live,
                         },
                         {
@@ -836,7 +982,7 @@ class TokenWatcherDaemon:
                             "name": f"VLLM ROCM :{vllm_port}",
                             "sub": rc_mod,
                             "meta": f"Paged {rc_paged}% · {rc_spd:.1f} t/s",
-                            "status": f"BATCH ({rc_reqs} req)" if rc_live else "IDLE",
+                            "status": f"BATCH ({max(1, rc_reqs)} req)" if rc_live else "IDLE",
                             "live": rc_live,
                         },
                     ],
@@ -850,7 +996,8 @@ class TokenWatcherDaemon:
             alloc_gb = float(inst.get("uma_alloc_gb") or 0.0)
             st_raw = str(inst.get("status") or "IDLE").upper()
             e_live = "RUN" in st_raw or "ACTIVE" in st_raw
-            if alloc_gb <= 0.0 and not e_live:
+            has_model = bool(str(inst.get("model") or "").strip())
+            if alloc_gb <= 0.0 and not e_live and not has_model:
                 continue
             e_port = inst.get("port") or 11434
             e_eng = str(inst.get("engine") or "ENGINE").upper()
@@ -871,7 +1018,9 @@ class TokenWatcherDaemon:
                             "color": "cyan",
                             "name": "LOCALHOST",
                             "sub": "API Locale Directe",
+                            "sub_i18n": {"key": "pipeline.node.local_api", "params": {}},
                             "meta": "Requête HTTP locale",
+                            "meta_i18n": {"key": "pipeline.node.local_http", "params": {}},
                             "status": "ACTIVE" if e_live else "READY",
                             "live": e_live,
                         },

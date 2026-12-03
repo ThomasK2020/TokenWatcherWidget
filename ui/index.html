@@ -866,7 +866,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h2 class="text-xs md:text-sm font-bold text-white tracking-wider uppercase" data-i18n="pipeline.section_title">CHAINES D'EXÉCUTION</h2>
-              <span id="pipeline-auto-badge" class="text-[11px] font-mono px-2 py-0.2 rounded bg-slate-800/80 text-slate-300 border border-slate-600/50" data-i18n="pipeline.badge_auto">Auto-Détection Active</span>
+              <span id="pipeline-auto-badge" class="text-[11px] font-mono px-2 py-0.2 rounded bg-slate-800/80 text-slate-300 border border-slate-600/50">Auto-Détection Active</span>
             </div>
             <p class="text-[12px] text-slate-400" data-i18n="pipeline.subtitle">Topologies d'orchestration des noeuds d'execution</p>
           </div>
@@ -892,6 +892,11 @@
             <button onclick="setTopology(4)" id="topo-btn-4" class="topo-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-amber-400"></span>
               <span data-i18n="pipeline.topo4">4. Hermes ➔ Cloud API</span>
+            </button>
+            <button onclick="setTopology(5)" id="topo-btn-5" class="topo-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span class="w-2 h-2 rounded-full bg-sky-400 -ml-1"></span>
+              <span data-i18n="pipeline.topo5">5. Parallèle (Cloud + Local)</span>
             </button>
           </div>
         </div>
@@ -1739,13 +1744,13 @@
       </div>
 
       <div class="sub-blocks space-y-4" id="ep-sub-blocks">
-      <!-- Canevas Vectoriel SVG 3 Colonnes Connectées (1 ÷ 2 = 3) -->
+      <!-- Canevas Vectoriel SVG 3 Colonnes Connectées (1 ÷ 2 = 3 — SOW 1-7, toutes polices >= 10px) -->
       <div class="bg-[#080B10] border border-[#1E2638] rounded-xl p-2 sm:p-3.5 overflow-hidden">
-        <svg id="ep-svg-canvas" viewBox="0 0 960 390" class="w-full h-auto select-none">
+        <svg id="ep-svg-canvas" viewBox="0 0 960 404" class="w-full h-auto select-none">
           <defs>
-            <linearGradient id="ep-tank-liquid-grad" x1="0" y1="0" x2="1" y2="0">
-              <stop id="ep-tank-stop-1" offset="0%" stop-color="#10B981" stop-opacity="0.90" />
-              <stop id="ep-tank-stop-2" offset="100%" stop-color="#059669" stop-opacity="0.95" />
+            <linearGradient id="ep-tank-liquid-grad" x1="0" y1="1" x2="0" y2="0">
+              <stop id="ep-tank-stop-1" offset="0%" stop-color="#059669" stop-opacity="0.95" />
+              <stop id="ep-tank-stop-2" offset="100%" stop-color="#34D399" stop-opacity="0.90" />
             </linearGradient>
 
             <linearGradient id="ep-token-liquid-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1754,216 +1759,251 @@
             </linearGradient>
 
             <clipPath id="ep-battery-gauge-clip">
-              <rect x="372" y="236" width="198" height="36" rx="5" />
+              <rect x="376" y="266" width="34" height="84" rx="4" />
             </clipPath>
 
             <clipPath id="ep-token-basin-clip">
-              <rect x="46" y="242" width="218" height="102" rx="10" />
+              <rect x="46" y="260" width="218" height="112" rx="10" />
             </clipPath>
           </defs>
 
-          <!-- 1. COLONNE GAUCHE : DÉBIT EN TOKENS (ROBINET + LIQUIDE) -->
+          <!-- 1. COLONNE GAUCHE : DÉBIT EN TOKENS (LOCAL) -->
           <g id="ep-col-left-tokens">
-            <text id="ep-svg-col1-title" x="155" y="22" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="800">
-              1. DÉBIT EN TOKENS
-            </text>
-            <text id="ep-svg-col1-sub" x="155" y="38" text-anchor="middle" fill="#64748B" font-family="Inter, sans-serif" font-size="11">
-              Vitesse de sortie des mots (tok/s)
+            <text id="ep-svg-col1-title" x="155" y="21" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="800">
+              1. DÉBIT EN TOKENS (LOCAL)
             </text>
 
-            <rect x="32" y="48" width="246" height="314" rx="14" fill="#0C1018" stroke="#1E2638" stroke-width="1.5" />
+            <rect x="32" y="32" width="246" height="356" rx="14" fill="#0C1018" stroke="#1E2638" stroke-width="1.5" />
+
+            <!-- Badge Moteur Local actif / Périmètre -->
+            <rect id="ep-engine-pill" x="44" y="42" width="222" height="24" rx="5" fill="#090C12" stroke="#1E2638" />
+            <text id="ep-svg-engine-name" x="155" y="58" text-anchor="middle" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">
+              ⚙ Lemonade Vulkan :8001
+            </text>
 
             <g id="ep-faucet-assembly">
-              <rect x="46" y="84" width="66" height="18" rx="3" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
-              <path d="M 110 80 L 146 80 Q 166 80 166 100 L 166 116 L 144 116 L 144 102 Q 144 98 138 98 L 110 98 Z"
+              <rect x="46" y="92" width="66" height="16" rx="3" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+              <path d="M 110 88 L 146 88 Q 166 88 166 108 L 166 124 L 144 124 L 144 110 Q 144 104 138 104 L 110 104 Z"
                 fill="#334155" stroke="#475569" stroke-width="1.5" />
-              <rect x="142" y="114" width="26" height="6" rx="2" fill="#475569" />
-              <rect x="125" y="66" width="6" height="14" fill="#64748B" />
-              <g id="ep-tap-handle" transform="translate(128, 66)">
+              <rect x="142" y="122" width="26" height="6" rx="2" fill="#475569" />
+              <rect x="125" y="74" width="6" height="14" fill="#64748B" />
+              <g id="ep-tap-handle" transform="translate(128, 74)">
                 <rect x="-18" y="-3" width="36" height="6" rx="3" fill="#38BDF8" />
                 <circle cx="0" cy="0" r="4.5" fill="#0F172A" stroke="#38BDF8" stroke-width="2" />
               </g>
             </g>
 
             <g>
-              <line id="ep-tap-water-core" x1="155" y1="120" x2="155" y2="246"
+              <line id="ep-tap-water-core" x1="155" y1="128" x2="155" y2="262"
                 stroke="#0284C7" stroke-width="10" stroke-linecap="round" opacity="0.55" />
-              <line id="ep-tap-water-stream" class="ep-tap-stream-flow" x1="155" y1="120" x2="155" y2="246"
+              <line id="ep-tap-water-stream" class="ep-tap-stream-paused" x1="155" y1="128" x2="155" y2="262"
                 stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
             </g>
 
-            <rect x="44" y="240" width="222" height="106" rx="12" fill="#090C12" stroke="#243047" stroke-width="1.5" />
+            <!-- Vasque plane sans vague -->
+            <rect x="44" y="258" width="222" height="116" rx="12" fill="#090C12" stroke="#243047" stroke-width="1.5" />
             <g clip-path="url(#ep-token-basin-clip)">
-              <rect id="ep-token-basin-fill" x="46" y="274" width="218" height="72" fill="url(#ep-token-liquid-grad)" />
-              <line id="ep-token-basin-surface" x1="46" y1="274" x2="264" y2="274" stroke="#7DD3FC" stroke-width="2" stroke-opacity="0.7" />
+              <rect id="ep-token-basin-fill" x="46" y="340" width="218" height="32" fill="url(#ep-token-liquid-grad)" />
+              <line id="ep-token-basin-surface" x1="46" y1="340" x2="264" y2="340" stroke="#7DD3FC" stroke-width="2" stroke-opacity="0.7" />
             </g>
 
-            <rect x="64" y="162" width="182" height="58" rx="9" fill="#090C12" fill-opacity="0.92" stroke="#38BDF8" stroke-opacity="0.45" />
-            <text id="ep-svg-speed-val" x="155" y="191" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="23" font-weight="800">
+            <!-- Cartouche Débit + Note Périmètre -->
+            <rect x="46" y="158" width="218" height="66" rx="9" fill="#090C12" fill-opacity="0.94" stroke="#38BDF8" stroke-opacity="0.45" />
+            <text id="ep-svg-speed-val" x="155" y="191" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="21" font-weight="800">
               0,0 tok/s
             </text>
-            <text id="ep-svg-speed-sub" x="155" y="210" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">
-              Ouverture robinet : 0%
+            <text id="ep-svg-scope-note" x="155" y="213" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">
+              Local APU uniquement (hors Cloud)
             </text>
 
-            <text id="ep-svg-col1-foot" x="155" y="334" text-anchor="middle" fill="#E2E8F0" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">
-              Flux de tokens générés
+            <text id="ep-svg-col1-foot" x="155" y="358" text-anchor="middle" fill="#BAE6FD" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">
+              Moteur local en attente (Idle)
             </text>
           </g>
 
           <!-- LIAISON 1 (GAUCHE ➔ CENTRE) : SIGNE DIVISER (÷) -->
           <g>
-            <rect x="278" y="195" width="66" height="18" fill="#131926" stroke="#243047" stroke-width="1.2" />
-            <line id="ep-link-left-center" class="ep-stream-flow" x1="280" y1="204" x2="342" y2="204"
-              stroke="#38BDF8" stroke-width="6" stroke-linecap="round" />
-            <circle cx="311" cy="204" r="14" fill="#090C12" stroke="#38BDF8" stroke-width="1.8" />
-            <text x="311" y="209" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="15" font-weight="800">
+            <rect x="278" y="201" width="66" height="18" fill="#131926" stroke="#243047" stroke-width="1.2" />
+            <line id="ep-link-left-center" class="ep-stream-paused" x1="280" y1="210" x2="342" y2="210"
+              stroke="#38BDF8" stroke-width="4" stroke-linecap="round" />
+            <circle cx="311" cy="210" r="14" fill="#090C12" stroke="#38BDF8" stroke-width="1.8" />
+            <text x="311" y="215" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="15" font-weight="800">
               ÷
             </text>
           </g>
 
-          <!-- 2. COLONNE CENTRE : CONSO PUISSANCE (HAUT) + BATTERIE / AC (BAS) -->
+          <!-- 2. COLONNE CENTRE : CONSO PUISSANCE (HAUT) + ÉCLAIR + PILE VERTICALE / AC (BAS) -->
           <g id="ep-col-center-power-energy">
-            <text id="ep-svg-col2-title" x="475" y="22" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="800">
+            <text id="ep-svg-col2-title" x="475" y="21" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="800">
               2. PUISSANCE &amp; BATTERIE / AC
             </text>
-            <text id="ep-svg-col2-sub" x="475" y="38" text-anchor="middle" fill="#64748B" font-family="Inter, sans-serif" font-size="11">
-              Conso instantanée (W) tirée de la source (Wh)
-            </text>
 
-            <rect x="344" y="48" width="262" height="314" rx="14" fill="#0C1018" stroke="#1E2638" stroke-width="1.5" />
+            <rect x="344" y="32" width="262" height="356" rx="14" fill="#0C1018" stroke="#1E2638" stroke-width="1.5" />
 
             <g id="ep-center-top-power">
-              <rect x="358" y="60" width="234" height="110" rx="11" fill="#090C12" stroke="#263147" stroke-width="1.5" />
-              <text id="ep-svg-power-hdr" x="475" y="79" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">
+              <rect x="358" y="44" width="234" height="114" rx="11" fill="#090C12" stroke="#263147" stroke-width="1.5" />
+              <text id="ep-svg-power-hdr" x="475" y="64" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">
                 PUISSANCE INSTANTANÉE (Conso)
               </text>
 
-              <text id="ep-svg-power-val" x="475" y="111" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="25" font-weight="800">
+              <text id="ep-svg-power-val" x="475" y="97" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="24" font-weight="800">
                 29,0 W
               </text>
 
-              <text id="ep-svg-power-jps" x="475" y="131" text-anchor="middle" fill="#FBBF24" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">
+              <text id="ep-svg-power-jps" x="475" y="118" text-anchor="middle" fill="#FBBF24" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">
                 = 29,0 Joules / seconde
               </text>
 
-              <rect x="380" y="144" width="190" height="8" rx="4" fill="#171E2E" />
-              <rect id="ep-svg-power-bar" x="380" y="144" width="70" height="8" rx="4" fill="#F59E0B" />
+              <rect x="380" y="134" width="190" height="8" rx="4" fill="#171E2E" />
+              <rect id="ep-svg-power-bar" x="380" y="134" width="70" height="8" rx="4" fill="#F59E0B" />
             </g>
 
-            <g id="ep-bolt-connector" transform="translate(475, 193)">
-              <polygon id="ep-svg-bolt-glow" points="2,-19 -11,2 -1,2 -4,19 11,-2 1,-2"
-                fill="#F59E0B" fill-opacity="0.22" transform="scale(1.45, 1)" />
-              <polygon id="ep-svg-bolt-shape" points="2,-18 -10,2 -1,2 -4,18 10,-2 1,-2"
-                fill="#F59E0B" stroke="#FDE68A" stroke-width="0.8" stroke-linejoin="round" />
+            <!-- Éclair central statique à épaisseur variable -->
+            <g id="ep-bolt-connector" transform="translate(475, 192)">
+              <polygon id="ep-svg-bolt-glow" points="4,-21 -12,2 -1,2 -5,21 13,-3 2,-3"
+                fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="6" stroke-linejoin="round" opacity="0.45" />
+              <polygon id="ep-svg-bolt-shape" points="4,-21 -12,2 -1,2 -5,21 13,-3 2,-3"
+                fill="#FDE047" stroke="#F59E0B" stroke-width="1.8" stroke-linejoin="round" />
             </g>
 
+            <!-- Sous-bloc Bas : Pile Verticale Compacte à Gauche + Wh/Joules/AC Plugged à Droite -->
             <g id="ep-center-bottom-tank">
-              <rect x="358" y="216" width="234" height="132" rx="11" fill="#090C12" stroke="#263147" stroke-width="1.5" />
+              <rect id="ep-svg-source-card" x="358" y="226" width="234" height="148" rx="11" fill="#090C12" stroke="#263147" stroke-width="1.5" />
 
-              <text id="ep-svg-source-title" x="475" y="231" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">
+              <text id="ep-svg-source-title" x="475" y="246" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">
                 BATTERIE (ÉNERGIE STOCKÉE)
               </text>
 
-              <g id="ep-classic-battery-graphic">
-                <rect x="369" y="234" width="204" height="40" rx="7" fill="#0D121C" stroke="#475569" stroke-width="2" />
-                <rect x="574" y="245" width="7" height="18" rx="2.5" fill="#475569" />
+              <!-- Pile Verticale Compacte à Gauche (bord gris foncé #475569 et séparations noires #090C12 conservés en AC comme en Batterie) -->
+              <rect id="ep-svg-bat-cap" x="385" y="257" width="16" height="5" rx="2" fill="#475569" />
+              <rect id="ep-svg-bat-outline" x="374" y="262" width="38" height="90" rx="6" fill="#0D121C" stroke="#475569" stroke-width="2" />
 
-                <g clip-path="url(#ep-battery-gauge-clip)">
-                  <rect id="ep-svg-bat-fill" x="372" y="236" width="141" height="36" fill="url(#ep-tank-liquid-grad)" />
-                  <line x1="421.5" y1="236" x2="421.5" y2="272" stroke="#090C12" stroke-width="1.5" stroke-opacity="0.55" />
-                  <line x1="471.0" y1="236" x2="471.0" y2="272" stroke="#090C12" stroke-width="1.5" stroke-opacity="0.55" />
-                  <line x1="520.5" y1="236" x2="520.5" y2="272" stroke="#090C12" stroke-width="1.5" stroke-opacity="0.55" />
-                </g>
-
-                <text id="ep-svg-bat-inside-label" x="471" y="259" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="800"
-                  style="text-shadow: 0 1px 3px rgba(0,0,0,0.85);">
-                  88%
-                </text>
+              <g clip-path="url(#ep-battery-gauge-clip)">
+                <rect id="ep-svg-bat-fill" x="376" y="286" width="34" height="64" fill="url(#ep-tank-liquid-grad)" />
+                <line x1="376" y1="287" x2="410" y2="287" stroke="#090C12" stroke-width="1.5" stroke-opacity="0.88" />
+                <line x1="376" y1="308" x2="410" y2="308" stroke="#090C12" stroke-width="1.5" stroke-opacity="0.88" />
+                <line x1="376" y1="329" x2="410" y2="329" stroke="#090C12" stroke-width="1.5" stroke-opacity="0.88" />
               </g>
 
-              <text id="ep-svg-energy-wh" x="475" y="295" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="17" font-weight="800">
+              <text id="ep-svg-bat-inside-label" x="393" y="312" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="800"
+                style="text-shadow: 0 1px 3px rgba(0,0,0,0.85);">
+                88%
+              </text>
+
+              <!-- Infos Wh / Joules / AC Plugged à droite de la pile -->
+              <text id="ep-svg-energy-wh" x="422" y="288" text-anchor="start" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="19" font-weight="800">
                 57,0 Wh
               </text>
-              <text id="ep-svg-energy-joules" x="475" y="313" text-anchor="middle" fill="#E2E8F0" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">
+              <text id="ep-svg-energy-joules" x="422" y="313" text-anchor="start" fill="#E2E8F0" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">
                 = 205 200 Joules
               </text>
-              <text id="ep-svg-energy-autonomy" x="475" y="332" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">
-                Autonomie IA : --
+              <text id="ep-svg-energy-autonomy" x="422" y="336" text-anchor="start" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">
+                Réserve disponible (88%)
               </text>
             </g>
           </g>
 
           <!-- LIAISON 2 (CENTRE ➔ DROITE) : SIGNE ÉGAL (=) -->
           <g>
-            <rect x="606" y="195" width="76" height="18" fill="#131926" stroke="#243047" stroke-width="1.2" />
-            <line id="ep-link-center-right" class="ep-stream-flow" x1="608" y1="204" x2="680" y2="204"
-              stroke="#C084FC" stroke-width="6" stroke-linecap="round" />
-            <circle cx="644" cy="204" r="14" fill="#090C12" stroke="#C084FC" stroke-width="1.8" />
-            <text x="644" y="209" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="15" font-weight="800">
+            <rect x="606" y="201" width="76" height="18" fill="#131926" stroke="#243047" stroke-width="1.2" />
+            <line id="ep-link-center-right" class="ep-stream-paused" x1="608" y1="210" x2="680" y2="210"
+              stroke="#C084FC" stroke-width="4" stroke-linecap="round" />
+            <circle cx="644" cy="210" r="14" fill="#090C12" stroke="#C084FC" stroke-width="1.8" />
+            <text x="644" y="215" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="15" font-weight="800">
               =
             </text>
           </g>
 
-          <!-- 3. COLONNE DROITE : RÉSULTAT EN TOKENS / JOULE -->
+          <!-- 3. COLONNE DROITE : 3 SOUS-CADRES (RENDEMENT · AUTONOMIE IA ESTIMÉE · INFOS) -->
           <g id="ep-col-right-result">
-            <text id="ep-svg-col3-title" x="805" y="22" text-anchor="middle" fill="#D946EF" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="800">
-              3. RENDEMENT (tok / J)
-            </text>
-            <text id="ep-svg-col3-sub" x="805" y="38" text-anchor="middle" fill="#64748B" font-family="Inter, sans-serif" font-size="11">
-              Tokens obtenus par Joule dépensé
+            <text id="ep-svg-col3-title" x="805" y="21" text-anchor="middle" fill="#D946EF" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="800">
+              3. BILAN : RENDEMENT &amp; AUTONOMIE
             </text>
 
-            <rect x="682" y="48" width="246" height="314" rx="14" fill="#0C1018" stroke="#C026D3" stroke-width="1.5" stroke-opacity="0.65" />
+            <rect x="682" y="32" width="246" height="356" rx="14" fill="#0C1018" stroke="#C026D3" stroke-width="1.5" stroke-opacity="0.65" />
 
-            <rect x="698" y="64" width="214" height="54" rx="9" fill="#090C12" stroke="#281D36" />
-            <text id="ep-svg-formula-hdr" x="805" y="84" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10.5">
-              Débit (tok/s) ÷ Conso (J/s)
+            <!-- SOUS-CADRE 1 (Haut) : RENDEMENT + Échelle graduée 4 paliers (>= 10px) -->
+            <rect id="ep-svg-eff-box" x="694" y="42" width="222" height="140" rx="10" fill="#130D1C" stroke="#A21CAF" stroke-width="1.3" stroke-opacity="0.55" />
+            <text id="ep-svg-eff-hdr" x="805" y="59" text-anchor="middle" fill="#E879F9" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="800">
+              RENDEMENT
             </text>
-            <text id="ep-svg-formula-live" x="805" y="105" text-anchor="middle" fill="#E2E8F0" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">
-              0,0 ÷ 29,0
+            <text id="ep-svg-eff-badge" x="805" y="75" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="800">
+              REPOS (0 tok/s)
             </text>
-
-            <rect id="ep-svg-eff-box" x="698" y="134" width="214" height="106" rx="11" fill="#090C12" stroke="#A855F7" stroke-width="1.5" stroke-opacity="0.45" />
-            <text id="ep-svg-eff-val" x="805" y="180" text-anchor="middle" fill="#FBBF24" font-family="JetBrains Mono, monospace" font-size="30" font-weight="800">
-              0,00
-            </text>
-            <text id="ep-svg-eff-unit" x="805" y="203" text-anchor="middle" fill="#D946EF" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="800">
-              tokens / Joule
-            </text>
-            <text id="ep-svg-eff-badge" x="805" y="224" text-anchor="middle" fill="#FBBF24" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">
-              Repos
+            <text x="805" y="104" text-anchor="middle" font-family="JetBrains Mono, monospace">
+              <tspan id="ep-svg-eff-val" fill="#FFFFFF" font-size="24" font-weight="800">0,00</tspan>
+              <tspan id="ep-svg-eff-unit" fill="#D946EF" font-size="12" font-weight="700"> tok/J</tspan>
             </text>
 
-            <rect x="698" y="256" width="214" height="88" rx="9" fill="#090C12" stroke="#281D36" />
-            <text id="ep-svg-reservoir-hdr" x="805" y="276" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">
-              CAPACITÉ TOTALE DU RÉSERVOIR
+            <g transform="translate(705, 118)">
+              <rect x="0" y="8" width="48.5" height="7" rx="2.5" fill="#EF4444" fill-opacity="0.82" />
+              <rect x="50.5" y="8" width="48.5" height="7" rx="2.5" fill="#F59E0B" fill-opacity="0.85" />
+              <rect x="101" y="8" width="48.5" height="7" rx="2.5" fill="#10B981" fill-opacity="0.88" />
+              <rect x="151.5" y="8" width="48.5" height="7" rx="2.5" fill="#38BDF8" fill-opacity="0.92" />
+
+              <g id="ep-eff-pointer" transform="translate(0, 0)" style="transition: transform 0.25s ease;">
+                <polygon points="0,7 -4.5,0 4.5,0" fill="#FFFFFF" />
+                <rect x="-1.5" y="6" width="3" height="11" rx="1" fill="#FFFFFF" />
+              </g>
+
+              <text x="0" y="29" text-anchor="start" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">0</text>
+              <text x="50" y="29" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">0,6</text>
+              <text x="100" y="29" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">1,2</text>
+              <text x="150" y="29" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">2,0</text>
+              <text x="200" y="29" text-anchor="end" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">3+</text>
+
+              <text id="ep-scale-lbl-1" x="24" y="46" text-anchor="middle" fill="#FCA5A5" font-size="10" font-weight="700">Faible</text>
+              <text id="ep-scale-lbl-2" x="75" y="46" text-anchor="middle" fill="#FDE68A" font-size="10" font-weight="700">Modérée</text>
+              <text id="ep-scale-lbl-3" x="125" y="46" text-anchor="middle" fill="#6EE7B7" font-size="10" font-weight="700">Bonne</text>
+              <text id="ep-scale-lbl-4" x="176" y="46" text-anchor="middle" fill="#7DD3FC" font-size="10" font-weight="700">Top</text>
+            </g>
+
+            <!-- SOUS-CADRE 2 (Milieu) : AUTONOMIE IA ESTIMÉE -->
+            <rect id="ep-svg-autonomy-card" x="694" y="189" width="222" height="72" rx="10" fill="#0E131F" stroke="#EDE4D3" stroke-opacity="0.35" />
+            <text id="ep-svg-autonomy-hdr" x="805" y="207" text-anchor="middle" fill="#E879F9" font-family="JetBrains Mono, monospace" font-size="10" font-weight="800">
+              AUTONOMIE IA ESTIMÉE
             </text>
-            <text id="ep-svg-total-tokens" x="805" y="302" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="16" font-weight="800">
-              --
+            <text id="ep-svg-ai-autonomy-big" x="805" y="239" text-anchor="middle" fill="#FAF6EE" font-family="JetBrains Mono, monospace" font-size="14.5" font-weight="800">
+              AC Plugged (∞)
             </text>
-            <text id="ep-svg-total-calc" x="805" y="322" text-anchor="middle" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="10">
-              --
+
+            <!-- SOUS-CADRE 3 (Bas) : INFOS (aligné à gauche, toutes polices >= 10px) -->
+            <rect x="694" y="268" width="222" height="110" rx="10" fill="#090C12" stroke="#281D36" />
+            <text id="ep-svg-formula-hdr" x="704" y="285" text-anchor="start" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="10" font-weight="800">
+              INFOS · Débit ÷ Conso (J/s)
+            </text>
+            <text id="ep-svg-formula-live" x="704" y="304" text-anchor="start" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">
+              0,0 ÷ 29,0 = 0,00 tok/J
+            </text>
+            <text id="ep-svg-jpt" x="704" y="323" text-anchor="start" fill="#E879F9" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">
+              Req (0,050M) : — € · — J/t
+            </text>
+            <text id="ep-svg-llm-cap" x="704" y="342" text-anchor="start" fill="#C084FC" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">
+              Profil : En veille / Idle
+            </text>
+            <text id="ep-svg-tarif-ref" x="704" y="361" text-anchor="start" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">
+              Base tarif EDF : 0,25 €/kWh
             </text>
           </g>
         </svg>
       </div>
 
-      <!-- CONTRÔLES INTERACTIFS PREPROD (MASQUÉS EN MODE PROD, DÉBLOQUÉS EN --PREPROD / VERBOSE) -->
+      <!-- CONTRÔLES INTERACTIFS PREPROD (MASQUÉS EN MODE PROD, DÉBLOQUÉS EN --PREPROD / SIMULATEUR) -->
       <div id="ep-preprod-controls" class="hidden grid-cols-1 lg:grid-cols-3 gap-3.5 font-mono tabular-nums">
-        <!-- Levier 1 : Débit en tokens -->
-        <div class="bg-[#0A0E16] border border-[#1E2638] rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+        <!-- Levier 1 : Débit en tokens + Volume Requête (Mtok) -->
+        <div class="bg-[#0A0E16] border border-[#1E2638] rounded-xl p-3.5 flex flex-col justify-between gap-2">
           <div class="flex items-center justify-between gap-2">
             <label for="ep-slider-speed" class="text-xs font-bold text-sky-400 flex items-center gap-2">
               <i class="fa-solid fa-faucet-drip"></i>
-              <span id="ep-lbl-ctrl1" data-i18n="ep.ctrl.speed_lbl">1. Ouvrir le Robinet (Débit)</span>
+              <span id="ep-lbl-ctrl1" data-i18n="ep.ctrl.speed_lbl">1. Débit (tok/s)</span>
             </label>
-            <span id="ep-ctrl-speed-badge" class="text-xs font-extrabold text-white">42,0 tok/s</span>
+            <span id="ep-ctrl-speed-badge" class="text-xs font-extrabold text-white">58,4 tok/s</span>
           </div>
-          <input id="ep-slider-speed" type="range" min="0" max="150" step="0.5" value="42.0" oninput="epOnControlChange()" />
-          <div class="flex justify-between text-[10px] text-slate-500">
-            <span data-i18n="ep.ctrl.speed_min">0 tok/s (Repos)</span>
-            <span data-i18n="ep.ctrl.speed_max">150 tok/s (Max)</span>
+          <input id="ep-slider-speed" type="range" min="0" max="150" step="0.5" value="58.4" oninput="epOnControlChange()" />
+          <div class="pt-1 border-t border-white/5 flex items-center justify-between gap-2 text-[10px]">
+            <span class="text-slate-400" data-i18n="ep.ctrl.req_lbl">Requête (Mtok) :</span>
+            <input id="ep-slider-req" type="range" min="0.005" max="1.0" step="0.005" value="0.054" oninput="epOnControlChange()" class="w-24" />
+            <span id="ep-ctrl-req-badge" class="text-fuchsia-300 font-bold">0,054 M</span>
           </div>
         </div>
 
@@ -2208,6 +2248,27 @@
         "pipeline.topo2": "2. OpenCode CLI Direct (Sans Hermes)",
         "pipeline.topo3": "3. OpenWebUI ➔ vLLM ROCm",
         "pipeline.topo4": "4. Hermes ➔ Cloud API",
+        "pipeline.topo5": "5. Parallèle (Cloud + Local)",
+        "pipeline.node.profile_single": "Profil: {profiles}",
+        "pipeline.node.profile_multi": "Profils: {profiles}",
+        "pipeline.node.cloud_direct": "Session Cloud Directe",
+        "pipeline.node.tools_sessions": "{tools} outils · {count} session(s)",
+        "pipeline.node.orchestrator": "{tools} outils · Orchestrateur",
+        "pipeline.node.orchestrator_hybrid": "Orchestrateur Hybride (Cloud ➔ Local)",
+        "pipeline.node.agent_build": "Agent Build / Code",
+        "pipeline.node.tools_local": "{tools} outils · Local",
+        "pipeline.node.session_local": "{tools} outils · Session Locale",
+        "pipeline.node.tui_direct": "Session TUI Autonome",
+        "pipeline.node.tools_direct": "{tools} outils · Direct",
+        "pipeline.node.webui_chat": "Portail Chat Local",
+        "pipeline.node.webui_multi": "Portail Multi-Utilisateurs",
+        "pipeline.node.webui_sessions": "{count} session(s) Web",
+        "pipeline.node.openai_api": "API OpenAI-compatible",
+        "pipeline.node.loaded_mem": "Moteur chargé en mémoire",
+        "pipeline.node.lemonade_router": "Routeur Lemonade",
+        "pipeline.node.sse_stream": "Flux SSE · OpenAI v1",
+        "pipeline.node.local_api": "API Locale Directe",
+        "pipeline.node.local_http": "Requête HTTP locale",
 
         "pipeline.hermes.name": "HERMES CLI",
         "pipeline.hermes.sub": "Chef d'Orchestre",
@@ -2289,7 +2350,7 @@
         "hardware.power.efficiency": "Efficacité",
         "hardware.battery.ai_runtime": "Autonomie IA",
         "ep.badge": "PARITÉ ÉNERGIE & FLUX",
-        "ep.title": "DÉBIT (tok/s) ÷ PUISSANCE (W) = RENDEMENT (tok/J)",
+        "ep.title": "FLUX ÉNERGÉTIQUE & RENDEMENT SILICIUM (tok/s ÷ W ➔ tok/J)",
         "ep.subtitle": "Conversion temps réel Vitesse · Watts · Stock Batterie/AC vers Efficacité",
         "ep.remaining_ai_time": "Temps d'IA Locale restant :",
 
@@ -2431,49 +2492,82 @@
         "ep.ai_time_tooltip": "Autonomie estimée d'inférence IA locale (Wh batterie restants ÷ puissance actuelle, ou ∞ sur secteur AC)",
         "ep.mode_live": "LIVE IPC",
         "ep.mode_sim": "SIMULATION PREPROD",
-        "ep.sim_drain_btn": "Vider la batterie (600×)",
+        "ep.sim_drain_btn": "Simuler Décharge (600×)",
         "ep.sim_pause_btn": "Pause (600×)",
         "ep.sim_reset_btn": "Reset / Live",
-        "ep.svg.col1_title": "1. DÉBIT EN TOKENS",
+        "ep.svg.col1_title": "1. DÉBIT EN TOKENS (LOCAL)",
         "ep.svg.col1_sub": "Vitesse de sortie des mots (tok/s)",
-        "ep.svg.col1_foot": "Flux de tokens générés",
+        "ep.svg.col1_foot": "Débit génération local actif",
+        "ep.svg.engine_cloud_only": "☁️ Cloud-Tier seul · Non applicable",
+        "ep.svg.speed_na_cloud": "N/A (Cloud)",
+        "ep.svg.scope_local": "Local APU uniquement (hors Cloud)",
+        "ep.svg.scope_cloud": "Calculé uniquement en Local (APU)",
+        "ep.svg.basin_active": "Débit génération local actif",
+        "ep.svg.basin_idle": "Moteur local en attente (Idle)",
+        "ep.svg.basin_cloud": "Aucune inférence locale active",
         "ep.svg.valve_fmt": "Ouverture robinet : {pct}%",
         "ep.svg.col2_title": "2. PUISSANCE & BATTERIE / AC",
         "ep.svg.col2_sub": "Conso instantanée (W) tirée de la source (Wh)",
         "ep.svg.power_hdr": "PUISSANCE INSTANTANÉE (Conso)",
         "ep.svg.power_jps_fmt": "= {w} Joules / seconde",
-        "ep.svg.ac_title": "ALIMENTATION SECTEUR (AC)",
-        "ep.svg.ac_inside_fmt": "⚡ SECTEUR AC ({pct}%)",
-        "ep.svg.ac_plugged": "Secteur AC · Branché",
+        "ep.svg.ac_title": "SECTEUR AC · AC PLUGGED",
+        "ep.svg.ac_inside_fmt": "⚡{pct}%",
+        "ep.svg.ac_plugged": "AC Plugged",
+        "ep.svg.ac_bat_fmt": "Bat : {wh} Wh ({pct}%)",
+        "ep.svg.ac_active_fmt": "{j} J · Secteur actif",
         "ep.svg.ac_reserve_fmt": "Réserve continue (Batt {wh} Wh)",
         "ep.svg.ac_unlimited": "Réserve illimitée sur secteur",
         "ep.svg.bat_title": "BATTERIE (ÉNERGIE STOCKÉE)",
+        "ep.svg.bat_avail_fmt": "Réserve disponible ({pct}%)",
         "ep.svg.ai_time_ac": "Temps d'IA Locale restant : ∞",
         "ep.svg.ai_time_bat_fmt": "Temps d'IA Locale restant : {min} min",
-        "ep.svg.col3_title": "3. RENDEMENT (tok / J)",
+        "ep.svg.col3_title": "3. BILAN : RENDEMENT & AUTONOMIE",
         "ep.svg.col3_sub": "Tokens obtenus par Joule dépensé",
-        "ep.svg.formula_hdr": "Débit (tok/s) ÷ Conso (J/s)",
-        "ep.svg.eff_unit": "tokens / Joule",
+        "ep.svg.eff_hdr": "RENDEMENT",
+        "ep.svg.eff_cloud_na": "AUCUN LLM LOCAL ACTIF",
+        "ep.svg.eff_idle": "REPOS (0 tok/s)",
+        "ep.svg.eff_excellent": "EXCELLENTE EFFICACITÉ",
+        "ep.svg.eff_good": "BONNE EFFICACITÉ",
+        "ep.svg.eff_moderate": "EFFICACITÉ MODÉRÉE",
+        "ep.svg.eff_low": "FAIBLE EFFICACITÉ",
+        "ep.svg.eff_heavy": "FAIBLE EFFICACITÉ",
+        "ep.svg.scale_low": "Faible",
+        "ep.svg.scale_mod": "Modérée",
+        "ep.svg.scale_good": "Bonne",
+        "ep.svg.scale_top": "Top",
+        "ep.svg.autonomy_hdr": "AUTONOMIE IA ESTIMÉE",
+        "ep.svg.autonomy_ac": "AC Plugged (∞)",
+        "ep.svg.infos_hdr": "INFOS · Débit ÷ Conso (J/s)",
+        "ep.svg.formula_hdr": "INFOS · Débit ÷ Conso (J/s)",
+        "ep.svg.formula_cloud": "Cloud-Tier : Wh / J non applicables",
+        "ep.svg.jpt_cloud": "Suivre TokPerMin / Quota bloc Cloud",
+        "ep.svg.jpt_idle_fmt": "Req ({req}M) : — € · — J/t",
+        "ep.svg.jpt_live_fmt": "Req ({req}M) : {eur} € · {jpt} J/t",
+        "ep.svg.cap_idle": "Profil : En veille / Idle",
+        "ep.svg.cap_cloud": "Profil : Cloud API (Distant)",
+        "ep.svg.cap_fast": "Profil : ~7B–14B Dense (Rapide)",
+        "ep.svg.cap_moe": "Profil : ~30B MoE (3B actifs)",
+        "ep.svg.cap_dense": "Profil : ~27B–32B Dense (Lourd)",
+        "ep.svg.cap_xl": "Profil : ~70B+ Dense / Contexte XL",
+        "ep.svg.tarif_idle_fmt": "Base tarif EDF : {kwh} €/kWh",
+        "ep.svg.tarif_live_fmt": "Tarif: {mtok} €/Mtok ({kwh} €/kWh)",
+        "ep.svg.eff_unit": "tok/J",
         "ep.svg.reservoir_hdr": "CAPACITÉ TOTALE DU RÉSERVOIR",
-        "ep.svg.eff_idle": "Repos (0 tok/s)",
-        "ep.svg.eff_excellent": "Excellente Efficacité",
-        "ep.svg.eff_good": "Bonne Efficacité",
-        "ep.svg.eff_moderate": "Efficacité Modérée",
-        "ep.svg.eff_heavy": "Modèle Dense / Haute Conso",
         "ep.svg.total_ac": "∞ (Sur secteur AC)",
         "ep.svg.total_idle": "0 tokens (Repos)",
         "ep.svg.total_calc_ac_fmt": "{spd} tok/s en continu",
-        "ep.ctrl.speed_lbl": "1. Ouvrir le Robinet (Débit)",
+        "ep.ctrl.speed_lbl": "1. Débit (tok/s)",
+        "ep.ctrl.req_lbl": "Requête (Mtok) :",
         "ep.ctrl.speed_min": "0 tok/s (Repos)",
         "ep.ctrl.speed_max": "150 tok/s (Max)",
-        "ep.ctrl.power_lbl": "2A. Régler la Conso (Watts)",
+        "ep.ctrl.power_lbl": "2A. Conso (Watts)",
         "ep.ctrl.preset_idle": "Repos · 12W",
         "ep.ctrl.preset_ia": "IA · 38W",
         "ep.ctrl.preset_max": "Max · 65W",
         "ep.ctrl.source_lbl": "2B. Source Énergie",
         "ep.ctrl.bat_btn": "Batterie",
         "ep.ctrl.ac_btn": "Secteur AC",
-        "ep.ctrl.ac_badge_fmt": "Secteur AC ({pct}%)",
+        "ep.ctrl.ac_badge_fmt": "AC Plugged ({wh} Wh · {pct}%)",
         "ep.ctrl.ac_continuous": "Alimentation continue",
         "toast.cli_copied": "📋 CLI copié",
         "toast.verbose_on": "Simulateur et preprod mode activé",
@@ -2557,6 +2651,27 @@
         "pipeline.topo2": "2. OpenCode CLI Direct (No Hermes)",
         "pipeline.topo3": "3. OpenWebUI ➔ vLLM ROCm",
         "pipeline.topo4": "4. Hermes ➔ Cloud API",
+        "pipeline.topo5": "5. Parallel (Cloud + Local)",
+        "pipeline.node.profile_single": "Profile: {profiles}",
+        "pipeline.node.profile_multi": "Profiles: {profiles}",
+        "pipeline.node.cloud_direct": "Direct Cloud Session",
+        "pipeline.node.tools_sessions": "{tools} tools · {count} session(s)",
+        "pipeline.node.orchestrator": "{tools} tools · Orchestrator",
+        "pipeline.node.orchestrator_hybrid": "Hybrid Orchestrator (Cloud ➔ Local)",
+        "pipeline.node.agent_build": "Build / Code Agent",
+        "pipeline.node.tools_local": "{tools} tools · Local",
+        "pipeline.node.session_local": "{tools} tools · Local Session",
+        "pipeline.node.tui_direct": "Standalone TUI Session",
+        "pipeline.node.tools_direct": "{tools} tools · Direct",
+        "pipeline.node.webui_chat": "Local Chat Portal",
+        "pipeline.node.webui_multi": "Multi-User Portal",
+        "pipeline.node.webui_sessions": "{count} Web session(s)",
+        "pipeline.node.openai_api": "OpenAI-compatible API",
+        "pipeline.node.loaded_mem": "Engine loaded in memory",
+        "pipeline.node.lemonade_router": "Lemonade Router",
+        "pipeline.node.sse_stream": "SSE Stream · OpenAI v1",
+        "pipeline.node.local_api": "Direct Local API",
+        "pipeline.node.local_http": "Local HTTP Request",
 
         "pipeline.hermes.name": "HERMES CLI",
         "pipeline.hermes.sub": "Orchestrator Agent",
@@ -2638,7 +2753,7 @@
         "hardware.power.efficiency": "Efficiency",
         "hardware.battery.ai_runtime": "AI Battery Life",
         "ep.badge": "ENERGY & TOKEN PARITY",
-        "ep.title": "THROUGHPUT (tok/s) ÷ POWER (W) = EFFICIENCY (tok/J)",
+        "ep.title": "ENERGY FLOW & SILICON EFFICIENCY (tok/s ÷ W ➔ tok/J)",
         "ep.subtitle": "Real-time Speed · Watts · Battery/AC Stock to Efficiency conversion",
         "ep.remaining_ai_time": "Remaining Local AI Time:",
 
@@ -2780,49 +2895,82 @@
         "ep.ai_time_tooltip": "Estimated local AI inference runtime (remaining battery Wh ÷ current power draw, or ∞ on AC power)",
         "ep.mode_live": "LIVE IPC",
         "ep.mode_sim": "PREPROD SIMULATION",
-        "ep.sim_drain_btn": "Drain Battery (600×)",
+        "ep.sim_drain_btn": "Simulate Drain (600×)",
         "ep.sim_pause_btn": "Pause (600×)",
         "ep.sim_reset_btn": "Reset / Live",
-        "ep.svg.col1_title": "1. TOKEN THROUGHPUT",
+        "ep.svg.col1_title": "1. TOKEN THROUGHPUT (LOCAL)",
         "ep.svg.col1_sub": "Output generation speed (tok/s)",
-        "ep.svg.col1_foot": "Generated token stream",
+        "ep.svg.col1_foot": "Active local generation stream",
+        "ep.svg.engine_cloud_only": "☁️ Cloud-Tier only · Not applicable",
+        "ep.svg.speed_na_cloud": "N/A (Cloud)",
+        "ep.svg.scope_local": "Local APU only (excludes Cloud)",
+        "ep.svg.scope_cloud": "Measured on Local APU only",
+        "ep.svg.basin_active": "Active local generation stream",
+        "ep.svg.basin_idle": "Local engine idle (Standby)",
+        "ep.svg.basin_cloud": "No active local inference",
         "ep.svg.valve_fmt": "Valve opening: {pct}%",
         "ep.svg.col2_title": "2. POWER & BATTERY / AC",
         "ep.svg.col2_sub": "Instant draw (W) from energy source (Wh)",
-        "ep.svg.power_hdr": "INSTANT POWER DRAW",
+        "ep.svg.power_hdr": "INSTANT POWER DRAW (Watts)",
         "ep.svg.power_jps_fmt": "= {w} Joules / second",
-        "ep.svg.ac_title": "AC MAINS POWER",
-        "ep.svg.ac_inside_fmt": "⚡ AC MAINS ({pct}%)",
-        "ep.svg.ac_plugged": "AC Mains · Plugged in",
+        "ep.svg.ac_title": "AC POWER · AC PLUGGED",
+        "ep.svg.ac_inside_fmt": "⚡{pct}%",
+        "ep.svg.ac_plugged": "AC Plugged",
+        "ep.svg.ac_bat_fmt": "Bat: {wh} Wh ({pct}%)",
+        "ep.svg.ac_active_fmt": "{j} J · AC active",
         "ep.svg.ac_reserve_fmt": "Continuous supply (Batt {wh} Wh)",
         "ep.svg.ac_unlimited": "Unlimited AC supply",
         "ep.svg.bat_title": "BATTERY (STORED ENERGY)",
+        "ep.svg.bat_avail_fmt": "Available reserve ({pct}%)",
         "ep.svg.ai_time_ac": "Remaining Local AI Time: ∞",
         "ep.svg.ai_time_bat_fmt": "Remaining Local AI Time: {min} min",
-        "ep.svg.col3_title": "3. EFFICIENCY (tok / J)",
+        "ep.svg.col3_title": "3. SUMMARY: EFFICIENCY & RUNTIME",
         "ep.svg.col3_sub": "Tokens generated per Joule spent",
-        "ep.svg.formula_hdr": "Speed (tok/s) ÷ Power (J/s)",
-        "ep.svg.eff_unit": "tokens / Joule",
+        "ep.svg.eff_hdr": "EFFICIENCY",
+        "ep.svg.eff_cloud_na": "NO ACTIVE LOCAL LLM",
+        "ep.svg.eff_idle": "IDLE (0 tok/s)",
+        "ep.svg.eff_excellent": "EXCELLENT EFFICIENCY",
+        "ep.svg.eff_good": "GOOD EFFICIENCY",
+        "ep.svg.eff_moderate": "MODERATE EFFICIENCY",
+        "ep.svg.eff_low": "LOW EFFICIENCY",
+        "ep.svg.eff_heavy": "LOW EFFICIENCY",
+        "ep.svg.scale_low": "Low",
+        "ep.svg.scale_mod": "Mod.",
+        "ep.svg.scale_good": "Good",
+        "ep.svg.scale_top": "Top",
+        "ep.svg.autonomy_hdr": "ESTIMATED AI RUNTIME",
+        "ep.svg.autonomy_ac": "AC Plugged (∞)",
+        "ep.svg.infos_hdr": "INFO · Speed ÷ Power (J/s)",
+        "ep.svg.formula_hdr": "INFO · Speed ÷ Power (J/s)",
+        "ep.svg.formula_cloud": "Cloud-Tier: Wh / J not applicable",
+        "ep.svg.jpt_cloud": "Track TokPerMin / Quota in Cloud card",
+        "ep.svg.jpt_idle_fmt": "Req ({req}M): — € · — J/t",
+        "ep.svg.jpt_live_fmt": "Req ({req}M): €{eur} · {jpt} J/t",
+        "ep.svg.cap_idle": "Profile: Standby / Idle",
+        "ep.svg.cap_cloud": "Profile: Cloud API (Remote)",
+        "ep.svg.cap_fast": "Profile: ~7B–14B Dense (Fast)",
+        "ep.svg.cap_moe": "Profile: ~30B MoE (3B active)",
+        "ep.svg.cap_dense": "Profile: ~27B–32B Dense (Heavy)",
+        "ep.svg.cap_xl": "Profile: ~70B+ Dense / XL Context",
+        "ep.svg.tarif_idle_fmt": "Grid rate base: €{kwh}/kWh",
+        "ep.svg.tarif_live_fmt": "Rate: €{mtok}/Mtok (€{kwh}/kWh)",
+        "ep.svg.eff_unit": "tok/J",
         "ep.svg.reservoir_hdr": "TOTAL TANK CAPACITY",
-        "ep.svg.eff_idle": "Idle (0 tok/s)",
-        "ep.svg.eff_excellent": "Excellent Efficiency",
-        "ep.svg.eff_good": "Good Efficiency",
-        "ep.svg.eff_moderate": "Moderate Efficiency",
-        "ep.svg.eff_heavy": "Baseline / Heavy Model",
         "ep.svg.total_ac": "∞ (On AC Mains)",
         "ep.svg.total_idle": "0 tokens (Idle)",
         "ep.svg.total_calc_ac_fmt": "{spd} tok/s continuous",
-        "ep.ctrl.speed_lbl": "1. Open Valve (Throughput)",
+        "ep.ctrl.speed_lbl": "1. Throughput (tok/s)",
+        "ep.ctrl.req_lbl": "Request (Mtok):",
         "ep.ctrl.speed_min": "0 tok/s (Idle)",
         "ep.ctrl.speed_max": "150 tok/s (Max)",
-        "ep.ctrl.power_lbl": "2A. Adjust Power Draw (Watts)",
+        "ep.ctrl.power_lbl": "2A. Power Draw (Watts)",
         "ep.ctrl.preset_idle": "Idle · 12W",
         "ep.ctrl.preset_ia": "AI · 38W",
         "ep.ctrl.preset_max": "Max · 65W",
         "ep.ctrl.source_lbl": "2B. Power Source",
         "ep.ctrl.bat_btn": "Battery",
         "ep.ctrl.ac_btn": "AC Mains",
-        "ep.ctrl.ac_badge_fmt": "AC Power ({pct}%)",
+        "ep.ctrl.ac_badge_fmt": "AC Plugged ({wh} Wh · {pct}%)",
         "ep.ctrl.ac_continuous": "Continuous AC",
         "toast.cli_copied": "📋 CLI copied",
         "toast.verbose_on": "Simulator & Preprod Mode enabled",
@@ -3132,6 +3280,8 @@
       renderExtraEngines();
       renderPipelineChain();
       renderGoldenEfficiency(lastIpcPayload?.hardware_amd || null);
+      updateCollapsedHeaderSummaries();
+      if (typeof epRender === 'function') epRender();
       updateUI();
     }
 
@@ -4611,20 +4761,27 @@
 
       const topoAccent = (n) => (n === 4 ? 'amber' : (n === 3 ? 'fuchsia' : 'sky'));
       const ipcChains = Array.isArray(lastIpcPayload?.active_chains) ? lastIpcPayload.active_chains : [];
-      const chainsToRender = (verboseMode && preprodManualTopo !== null)
-        ? [{ id: `preprod_${preprodManualTopo}`, accent: topoAccent(preprodManualTopo), state: 'LIVE', nodes: topologies[preprodManualTopo] || topologies[1] }]
-        : (ipcChains.length > 0
-            ? ipcChains
-            : [{ id: `fallback_${activeTopology}`, accent: topoAccent(activeTopology), state: 'READY', nodes: topologies[activeTopology] || topologies[1] }]);
+      let chainsToRender;
+      if (verboseMode && preprodManualTopo === 5) {
+        chainsToRender = [
+          { id: 'preprod_cloud', accent: 'amber', state: 'LIVE', nodes: topologies[4] },
+          { id: 'preprod_vulkan', accent: 'sky', state: 'LIVE', nodes: topologies[1].map(n => Object.assign({}, n, { live: true, status: n.key === 'vulkan' ? 'RUN (1/2)' : n.status })) },
+          { id: 'preprod_rocm', accent: 'fuchsia', state: 'READY', nodes: topologies[3].map(n => Object.assign({}, n, { live: false })) }
+        ];
+      } else if (verboseMode && preprodManualTopo !== null) {
+        chainsToRender = [{ id: `preprod_${preprodManualTopo}`, accent: topoAccent(preprodManualTopo), state: 'LIVE', nodes: topologies[preprodManualTopo] || topologies[1] }];
+      } else if (ipcChains.length > 0) {
+        chainsToRender = ipcChains;
+      } else {
+        chainsToRender = [{ id: `fallback_${activeTopology}`, accent: topoAccent(activeTopology), state: 'READY', nodes: topologies[activeTopology] || topologies[1] }];
+      }
 
       const autoBadgeEl = document.getElementById('pipeline-auto-badge');
       if (autoBadgeEl) {
         if (chainsToRender.length >= 2) {
-          autoBadgeEl.removeAttribute('data-i18n');
           autoBadgeEl.textContent = t('pipeline.badge_multi', { count: chainsToRender.length });
           autoBadgeEl.className = 'text-[11px] font-mono px-2 py-0.2 rounded bg-slate-700/80 text-white border border-slate-500/60 font-semibold';
         } else {
-          autoBadgeEl.setAttribute('data-i18n', 'pipeline.badge_auto');
           autoBadgeEl.textContent = t('pipeline.badge_auto');
           autoBadgeEl.className = 'text-[11px] font-mono px-2 py-0.2 rounded bg-slate-800/80 text-slate-300 border border-slate-600/50';
         }
@@ -4669,6 +4826,13 @@
             ? `w-1.5 h-1.5 rounded-full ${nDotTone} dot-blink shrink-0`
             : `w-1.5 h-1.5 rounded-full ${nDotTone} opacity-55 shrink-0`;
 
+          const nodeSubTxt = (node.sub_i18n && node.sub_i18n.key)
+            ? t(node.sub_i18n.key, node.sub_i18n.params || {})
+            : (node.sub || '--');
+          const nodeMetaTxt = (node.meta_i18n && node.meta_i18n.key)
+            ? t(node.meta_i18n.key, node.meta_i18n.params || {})
+            : (node.meta || '');
+
           innerHtml += `
             <div class="flex-1 rounded-xl p-2.5 md:p-3 border ${cStyle} transition-all duration-200 space-y-1 relative min-w-0">
               <div class="flex items-center justify-between gap-1.5">
@@ -4681,8 +4845,8 @@
                   <span>${escapeHtml(node.status || 'IDLE')}</span>
                 </span>
               </div>
-              <div class="text-[12px] font-mono text-slate-200 font-medium truncate">${escapeHtml(node.sub || '--')}</div>
-              <div class="text-[11px] font-mono text-slate-400 pt-0.5 truncate">${escapeHtml(node.meta || '')}</div>
+              <div class="text-[12px] font-mono text-slate-200 font-medium truncate">${escapeHtml(nodeSubTxt)}</div>
+              <div class="text-[11px] font-mono text-slate-400 pt-0.5 truncate">${escapeHtml(nodeMetaTxt)}</div>
             </div>
           `;
 
@@ -4724,8 +4888,10 @@
         btn.classList.remove('bg-slate-700/70', 'text-white', 'border', 'border-slate-500/50', 'font-semibold');
         btn.classList.add('text-slate-400');
       });
-      const activeBtn = document.getElementById('topo-btn-' + topoNum);
-      if (activeBtn) {
+      const activeBtn = preprodManualTopo !== null
+        ? document.getElementById('topo-btn-' + preprodManualTopo)
+        : document.getElementById('topo-btn-' + topoNum);
+      if (activeBtn && (silent || preprodManualTopo !== null)) {
         activeBtn.classList.add('bg-slate-700/70', 'text-white', 'border', 'border-slate-500/50', 'font-semibold');
         activeBtn.classList.remove('text-slate-400');
       }
@@ -4742,6 +4908,8 @@
         chain = `OPENWEBUI :${servicePorts.webui} ──► vLLM ENGINE ROCm 7.x :${servicePorts.vllm}`;
       } else if (topoNum === 4) {
         chain = `HERMES CLI ──► ${runtimeConfig.provider_name.toUpperCase()} ${runtimeConfig.provider_tier.toUpperCase()} (${runtimeConfig.model_name})`;
+      } else if (topoNum === 5) {
+        chain = `CLOUD ${runtimeConfig.provider_name.toUpperCase()}  +  VULKAN :${servicePorts.vulkan}  +  ROCM :${servicePorts.vllm}`;
       }
       if (chainTextEl && chain) chainTextEl.textContent = chain;
       if (pillChainEl && chain) pillChainEl.textContent = chain;
@@ -5583,13 +5751,17 @@
       }
     }
 
-    // ==================== CONTRÔLEUR PARITÉ ÉNERGIE & FLUX (ep-*) ====================
+    // ==================== CONTRÔLEUR PARITÉ ÉNERGIE & FLUX (ep-* — SOW 1-7) ====================
     const epState = {
       speedTps: 0.0,
       powerW: 29.0,
       energyWh: 57.0,
       maxTankWh: 69.6,
       batPct: 88,
+      reqMtok: 0.054,
+      kwhPriceEur: 0.25,
+      localEngine: '',
+      cloudOnly: false,
       idleBaselineW: 12.0,
       liveAiRuntime: null,
       liveIdleRuntime: null,
@@ -5614,6 +5786,23 @@
       const h = Math.floor(mins / 60);
       const m = mins % 60;
       return `${h}h ${m.toString().padStart(2, '0')}m`;
+    }
+
+    function epScaleX(eff) {
+      const v = Math.max(0, Number(eff || 0));
+      if (v <= 0.6) return (v / 0.6) * 50;
+      if (v <= 1.2) return 50 + ((v - 0.6) / 0.6) * 50;
+      if (v <= 2.0) return 100 + ((v - 1.2) / 0.8) * 50;
+      return Math.min(200, 150 + ((v - 2.0) / 1.2) * 50);
+    }
+
+    function epEstimateLlmProfileKey(tps, watts) {
+      if (tps <= 0.1) return 'ep.svg.cap_idle';
+      const eff = tps / Math.max(1, watts);
+      if (tps >= 75 && eff >= 1.8) return 'ep.svg.cap_fast';
+      if (tps >= 35 && eff >= 1.1) return 'ep.svg.cap_moe';
+      if (tps >= 15) return 'ep.svg.cap_dense';
+      return 'ep.svg.cap_xl';
     }
 
     function epApplyMode() {
@@ -5655,13 +5844,33 @@
       if (data && typeof data === 'object') {
         const hw = data.hardware_amd || {};
         const sh = data.session_hero || {};
-        const vkSpd = Number(data.inference_engines?.vulkan?.speed_tps || 0);
-        const rcSpd = Number(data.inference_engines?.rocm?.speed_tps || 0);
+        const vk = data.inference_engines?.vulkan || {};
+        const rc = data.inference_engines?.rocm || {};
+        const extras = Array.isArray(data.inference_engines?.extra_instances) ? data.inference_engines.extra_instances : [];
+        const ports = data.service_ports || {};
+
+        const vkOnline = Boolean(vk.online) || vk.status === 'ONLINE';
+        const rcOnline = Boolean(rc.online) || rc.status === 'ONLINE';
+        const onlineEx = extras.find(e => e && (e.online !== false || e.status === 'ONLINE'));
+        const anyLocalOnline = rcOnline || vkOnline || Boolean(onlineEx);
+
+        const chains = Array.isArray(data.active_chains) ? data.active_chains : [];
+        const hasCloudLive = chains.some(c => c && c.id === 'cloud_api' && c.state === 'LIVE');
+        const hasLocalLive = chains.some(c => c && c.id !== 'cloud_api' && c.state === 'LIVE');
+
+        const vkGenerating = vkOnline && (Number(vk.slots_active || 0) > 0 || String(vk.status_label || '').toUpperCase().includes('RUN'));
+        const rcGenerating = rcOnline && Number(rc.running_reqs || 0) > 0;
+        const exGenerating = Boolean(onlineEx && /RUN|ACTIVE/i.test(String(onlineEx.status || '')));
+        const localActivelyGenerating = vkGenerating || rcGenerating || exGenerating || hasLocalLive;
+
+        const vkSpd = Number(vk.speed_tps || 0);
+        const rcSpd = Number(rc.speed_tps || 0);
         const heroSpd = Number(sh.speed_tg_tps || 0);
         const effSpd = Number(hw.efficiency_tg_tps || 0);
+        const measuredTps = vkSpd > 0 ? vkSpd : (rcSpd > 0 ? rcSpd : (heroSpd > 0 ? heroSpd : effSpd));
         const liveTps = data.tg_tps !== undefined
           ? Number(data.tg_tps)
-          : (vkSpd > 0 ? vkSpd : (rcSpd > 0 ? rcSpd : (heroSpd > 0 ? heroSpd : effSpd)));
+          : (localActivelyGenerating ? measuredTps : 0.0);
 
         const rawPower = data.power_w !== undefined
           ? Number(data.power_w)
@@ -5686,23 +5895,55 @@
           : Number(hw.battery_wh_exact ?? hw.battery_wh ?? 49.4);
         const fullWh = Number(
           hw.battery_full_wh
-          ?? (batPct > 0 && energyWh > 0 ? (energyWh / (batPct / 100)) : 69.6)
+          ?? (batPct > 0 && energyWh > 0 ? (energyWh / (batPct / 100)) : epState.maxTankWh)
         );
+
+        // Détection dynamique du moteur local & périmètre Cloud-only (zéro port en dur)
+        let engineLbl = '';
+        if (data.local_engine) {
+          engineLbl = String(data.local_engine);
+        } else if (rcOnline) {
+          engineLbl = `vLLM ROCm :${rc.port || ports.vllm || '--'}`;
+        } else if (vkOnline) {
+          engineLbl = `Lemonade Vulkan :${vk.port || sh.local_port || ports.vulkan || '--'}`;
+        } else if (onlineEx) {
+          engineLbl = `${onlineEx.engine || 'Ollama'} :${onlineEx.port || ports.ollama || '--'}`;
+        } else {
+          engineLbl = `Lemonade Vulkan :${vk.port || ports.vulkan || '--'}`;
+        }
+
+        const isCloudOnly = data.cloud_only !== undefined
+          ? Boolean(data.cloud_only)
+          : (!anyLocalOnline && !hasLocalLive && (hasCloudLive || liveTps <= 0.05));
+
+        const reqTok = data.request_tokens !== undefined
+          ? Number(data.request_tokens)
+          : Number(sh.tokens_total_session || data.context_dna?.ctx_used || 0);
 
         epState.speedTps = Math.max(0, liveTps);
         epState.powerW = Math.max(1.0, rawPower || 12.0);
         epState.maxTankWh = Math.max(10.0, Math.round(fullWh * 10) / 10);
         epState.energyWh = Math.max(0, Math.min(epState.maxTankWh, energyWh));
         epState.batPct = batPct;
+        epState.localEngine = engineLbl;
+        epState.cloudOnly = Boolean(isCloudOnly);
+        if (reqTok > 0) {
+          epState.reqMtok = Math.max(0.001, reqTok / 1e6);
+        }
+        if (hw.electricity_eur_per_kwh !== undefined) {
+          epState.kwhPriceEur = Math.max(0.01, Number(hw.electricity_eur_per_kwh));
+        }
         epState.idleBaselineW = Math.max(1.0, Number(hw.idle_baseline_watts ?? 12.0));
         epState.liveAiRuntime = hw.ai_runtime_remaining && hw.ai_runtime_remaining !== 'AC' ? hw.ai_runtime_remaining : null;
         epState.liveIdleRuntime = hw.idle_runtime_remaining && hw.idle_runtime_remaining !== 'AC' ? hw.idle_runtime_remaining : null;
 
         const slSpeed = document.getElementById('ep-slider-speed');
+        const slReq = document.getElementById('ep-slider-req');
         const slPower = document.getElementById('ep-slider-power');
         const slEnergy = document.getElementById('ep-slider-energy');
         const maxWhLbl = document.getElementById('ep-ctrl-max-wh');
         if (slSpeed) slSpeed.value = Math.min(150, epState.speedTps).toFixed(1);
+        if (slReq) slReq.value = Math.min(1.0, Math.max(0.005, epState.reqMtok)).toFixed(3);
         if (slPower) slPower.value = Math.min(120, Math.max(5, epState.powerW)).toFixed(1);
         if (slEnergy) {
           slEnergy.max = epState.maxTankWh.toFixed(1);
@@ -5715,15 +5956,21 @@
       epRender();
     }
 
+    // Alias public compatible SOW 1-7
+    window.updateEnergyPowerFromTelemetry = epSyncFromIpc;
+
     function epRender() {
       const sec = document.getElementById('ep-section');
       if (!sec) return;
-      const isEn = currentLang === 'en';
-      const { speedTps, powerW, energyWh, maxTankWh, powerSource, manualOverride, isSimulating } = epState;
+      const {
+        speedTps, powerW, energyWh, maxTankWh, reqMtok, kwhPriceEur,
+        localEngine, cloudOnly, powerSource, manualOverride, isSimulating,
+      } = epState;
       const isAC = powerSource === 'ac';
+      const isCloudOnlyBlocked = Boolean(cloudOnly && !verboseMode && !manualOverride && !isSimulating);
       const safePower = Math.max(1.0, Number(powerW || 1.0));
-      const safeSpeed = Math.max(0.0, Number(speedTps || 0.0));
-      const isFlowing = safeSpeed > 0.05;
+      const effectiveSpeed = isCloudOnlyBlocked ? 0.0 : Math.max(0.0, Number(speedTps || 0.0));
+      const isFlowing = effectiveSpeed > 0.05;
 
       const modePill = document.getElementById('ep-mode-pill');
       if (modePill) {
@@ -5736,71 +5983,106 @@
         }
       }
 
-      // Localisation des titres SVG via config/i18n_labels.json
       const setTxt = (id, val) => {
         const el = document.getElementById(id);
         if (el) el.textContent = val;
       };
       setTxt('ep-svg-col1-title', t('ep.svg.col1_title'));
-      setTxt('ep-svg-col1-sub', t('ep.svg.col1_sub'));
-      setTxt('ep-svg-col1-foot', t('ep.svg.col1_foot'));
       setTxt('ep-svg-col2-title', t('ep.svg.col2_title'));
-      setTxt('ep-svg-col2-sub', t('ep.svg.col2_sub'));
       setTxt('ep-svg-power-hdr', t('ep.svg.power_hdr'));
       setTxt('ep-svg-col3-title', t('ep.svg.col3_title'));
-      setTxt('ep-svg-col3-sub', t('ep.svg.col3_sub'));
-      setTxt('ep-svg-formula-hdr', t('ep.svg.formula_hdr'));
-      setTxt('ep-svg-eff-unit', t('ep.svg.eff_unit'));
-      setTxt('ep-svg-reservoir-hdr', t('ep.svg.reservoir_hdr'));
+      setTxt('ep-svg-eff-hdr', t('ep.svg.eff_hdr'));
+      setTxt('ep-svg-eff-unit', ` ${t('ep.svg.eff_unit')}`);
+      setTxt('ep-svg-autonomy-hdr', t('ep.svg.autonomy_hdr'));
+      setTxt('ep-svg-formula-hdr', t('ep.svg.infos_hdr'));
+      setTxt('ep-scale-lbl-1', t('ep.svg.scale_low'));
+      setTxt('ep-scale-lbl-2', t('ep.svg.scale_mod'));
+      setTxt('ep-scale-lbl-3', t('ep.svg.scale_good'));
+      setTxt('ep-scale-lbl-4', t('ep.svg.scale_top'));
 
-      const effTokPerJ = isFlowing ? (safeSpeed / safePower) : 0.0;
+      const effTokPerJ = isFlowing ? (effectiveSpeed / safePower) : 0.0;
+      const joulesPerTok = effTokPerJ > 0 ? (1.0 / effTokPerJ) : 0.0;
       const capWh = Math.max(1.0, maxTankWh || 69.6);
       const effectiveWh = isAC ? (energyWh > 0 ? energyWh : capWh) : energyWh;
       const energyJoules = effectiveWh * 3600;
       const tankPct = (manualOverride || isSimulating)
-        ? (isAC ? 100 : Math.min(100, Math.max(0, Math.round((energyWh / capWh) * 100))))
+        ? Math.min(100, Math.max(0, Math.round((energyWh / capWh) * 100)))
         : (isAC ? epState.batPct : Math.min(100, Math.max(0, Math.round((energyWh / capWh) * 100))));
       const autonomyHours = energyWh / safePower;
-      const idleHours = energyWh / Math.max(1.0, epState.idleBaselineW || 12.0);
-      const totalTokens = energyJoules * effTokPerJ;
+
+      const rateEurKwh = Math.max(0.01, Number(kwhPriceEur || 0.25));
+      const kwhPerMtok = effTokPerJ > 0 ? (1e6 / (effTokPerJ * 3.6e6)) : 0.0;
+      const eurPerMtok = kwhPerMtok * rateEurKwh;
+      const safeReqMtok = Math.max(0.001, Number(reqMtok || 0.05));
+      const reqEur = eurPerMtok * safeReqMtok;
 
       // Badges des contrôles preprod
-      setTxt('ep-ctrl-speed-badge', `${epFmtDec(safeSpeed, 1)} tok/s`);
+      setTxt('ep-ctrl-speed-badge', `${epFmtDec(speedTps, 1)} tok/s`);
+      setTxt('ep-ctrl-req-badge', `${epFmtDec(safeReqMtok, 3)} M`);
       setTxt('ep-ctrl-power-badge', `${epFmtDec(safePower, 1)} W`);
       setTxt('ep-ctrl-energy-badge', isAC
-        ? t('ep.ctrl.ac_badge_fmt', { pct: tankPct })
+        ? t('ep.ctrl.ac_badge_fmt', { wh: epFmtDec(energyWh, 1), pct: tankPct })
         : `${epFmtDec(energyWh, 1)} Wh (${tankPct}%)`);
       setTxt('ep-ctrl-joules-hint', isAC
         ? t('ep.ctrl.ac_continuous')
         : `${epFmtInt(energyJoules)} J`);
 
-      // 1. Colonne Gauche : Robinet & Jet
-      const speedRatio = isFlowing ? Math.min(1, Math.max(0.03, safeSpeed / 120)) : 0;
-      const tapPct = isFlowing ? Math.min(100, Math.max(2, Math.round(speedRatio * 100))) : 0;
+      // 1. Colonne Gauche : Badge moteur local, Robinet & Vasque plane
+      const engNameEl = document.getElementById('ep-svg-engine-name');
+      const engPillEl = document.getElementById('ep-engine-pill');
+      const scopeEl = document.getElementById('ep-svg-scope-note');
+      if (isCloudOnlyBlocked) {
+        if (engNameEl) {
+          engNameEl.textContent = t('ep.svg.engine_cloud_only');
+          engNameEl.setAttribute('fill', '#FBBF24');
+        }
+        engPillEl?.setAttribute('stroke', '#B45309');
+        setTxt('ep-svg-speed-val', t('ep.svg.speed_na_cloud'));
+        if (scopeEl) {
+          scopeEl.textContent = t('ep.svg.scope_cloud');
+          scopeEl.setAttribute('fill', '#F59E0B');
+        }
+        setTxt('ep-svg-col1-foot', t('ep.svg.basin_cloud'));
+      } else {
+        if (engNameEl) {
+          engNameEl.textContent = `⚙ ${localEngine || 'Local APU'}`;
+          engNameEl.setAttribute('fill', '#7DD3FC');
+        }
+        engPillEl?.setAttribute('stroke', '#1E2638');
+        setTxt('ep-svg-speed-val', `${epFmtDec(effectiveSpeed, 1)} tok/s`);
+        if (scopeEl) {
+          scopeEl.textContent = t('ep.svg.scope_local');
+          scopeEl.setAttribute('fill', '#38BDF8');
+        }
+        setTxt('ep-svg-col1-foot', isFlowing ? t('ep.svg.basin_active') : t('ep.svg.basin_idle'));
+      }
+
+      const speedRatio = isFlowing ? Math.min(1, Math.max(0.03, effectiveSpeed / 120)) : 0;
       const handleDeg = speedRatio * 90;
       const handleEl = document.getElementById('ep-tap-handle');
-      if (handleEl) handleEl.setAttribute('transform', `translate(128, 66) rotate(${handleDeg.toFixed(1)})`);
+      if (handleEl) handleEl.setAttribute('transform', `translate(128, 74) rotate(${handleDeg.toFixed(1)})`);
 
       const coreEl = document.getElementById('ep-tap-water-core');
       const streamEl = document.getElementById('ep-tap-water-stream');
       const tapDur = Math.max(0.22, 1.8 - speedRatio * 1.55);
       if (coreEl && streamEl) {
         if (isFlowing) {
-          coreEl.setAttribute('stroke-width', (3 + speedRatio * 16).toFixed(1));
+          coreEl.setAttribute('stroke-width', (3 + speedRatio * 14).toFixed(1));
           coreEl.setAttribute('opacity', '0.55');
-          streamEl.setAttribute('stroke-width', (2 + speedRatio * 11).toFixed(1));
+          streamEl.setAttribute('stroke-width', (2 + speedRatio * 9).toFixed(1));
           streamEl.setAttribute('class', 'ep-tap-stream-flow');
           streamEl.style.setProperty('--ep-tap-dur', `${tapDur.toFixed(2)}s`);
         } else {
-          coreEl.setAttribute('stroke-width', '2.5');
-          coreEl.setAttribute('opacity', '0.12');
-          streamEl.setAttribute('stroke-width', '2');
+          coreEl.setAttribute('stroke-width', '0');
+          coreEl.setAttribute('opacity', '0');
+          streamEl.setAttribute('stroke-width', '0');
           streamEl.setAttribute('class', 'ep-tap-stream-paused');
         }
       }
 
-      const basinH = isFlowing ? Math.round(22 + speedRatio * 74) : 14;
-      const basinY = 344 - basinH;
+      // Clip vasque : y=260..372 (hauteur max 112px)
+      const basinH = isFlowing ? Math.round(24 + speedRatio * 74) : 14;
+      const basinY = 372 - basinH;
       const basinFill = document.getElementById('ep-token-basin-fill');
       const basinSurf = document.getElementById('ep-token-basin-surface');
       if (basinFill) {
@@ -5812,43 +6094,55 @@
         basinSurf.setAttribute('y2', String(basinY));
       }
 
-      setTxt('ep-svg-speed-val', `${epFmtDec(safeSpeed, 1)} tok/s`);
-      setTxt('ep-svg-speed-sub', t('ep.svg.valve_fmt', { pct: tapPct }));
-
-      // 2. Colonne Centre Haut : Puissance (W)
+      // 2. Colonne Centre Haut : Puissance (W) + Éclair central statique
       const powerRatio = Math.min(1, Math.max(0.05, safePower / 85));
       setTxt('ep-svg-power-val', `${epFmtDec(safePower, 1)} W`);
       setTxt('ep-svg-power-jps', t('ep.svg.power_jps_fmt', { w: epFmtDec(safePower, 1) }));
 
       const pBarEl = document.getElementById('ep-svg-power-bar');
       let pColor = '#F59E0B';
-      if (safePower <= 16) pColor = '#10B981';
-      else if (safePower >= 58) pColor = '#EF4444';
+      if (safePower <= 15) pColor = '#10B981';
+      else if (safePower >= 55) pColor = '#EF4444';
       if (pBarEl) {
         pBarEl.setAttribute('width', String(Math.round(190 * powerRatio)));
         pBarEl.setAttribute('fill', pColor);
       }
 
-      const boltThickness = 0.65 + powerRatio * 1.45;
+      const boltStroke = 1.2 + powerRatio * 2.8;
+      const boltGlowStroke = 3.5 + powerRatio * 7.5;
       const boltShape = document.getElementById('ep-svg-bolt-shape');
       const boltGlow = document.getElementById('ep-svg-bolt-glow');
       if (boltShape) {
-        boltShape.setAttribute('transform', `scale(${boltThickness.toFixed(2)}, 1)`);
-        boltShape.setAttribute('fill', pColor);
-        boltShape.setAttribute('stroke', safePower >= 58 ? '#FCA5A5' : (safePower <= 16 ? '#6EE7B7' : '#FDE68A'));
+        boltShape.setAttribute('stroke-width', boltStroke.toFixed(1));
+        boltShape.setAttribute('stroke', pColor);
+        boltShape.setAttribute('fill', safePower >= 55 ? '#FCA5A5' : (safePower <= 15 ? '#6EE7B7' : '#FDE047'));
       }
       if (boltGlow) {
-        boltGlow.setAttribute('transform', `scale(${(boltThickness * 1.35).toFixed(2)}, 1)`);
-        boltGlow.setAttribute('fill', pColor);
+        boltGlow.setAttribute('stroke-width', boltGlowStroke.toFixed(1));
+        boltGlow.setAttribute('stroke', pColor);
+        boltGlow.setAttribute('opacity', (0.25 + powerRatio * 0.5).toFixed(2));
       }
 
-      // 3. Colonne Centre Bas : Batterie ou Secteur AC
-      const fillRatio = isAC ? Math.min(1, Math.max(0.15, tankPct / 100)) : Math.min(1, Math.max(0, energyWh / capWh));
+      // 3. Colonne Centre Bas : Pile verticale compacte (clip y=266..350, h=84) + Wh/Joules/AC Plugged
+      const fillRatio = Math.min(1, Math.max(0, tankPct / 100));
+      const batMaxH = 84;
+      const batFillH = Math.round(batMaxH * fillRatio);
+      const batFillY = 350 - batFillH;
       const batFillEl = document.getElementById('ep-svg-bat-fill');
-      if (batFillEl) batFillEl.setAttribute('width', String(Math.round(198 * (isAC ? 1.0 : fillRatio))));
+      if (batFillEl) {
+        batFillEl.setAttribute('y', String(batFillY));
+        batFillEl.setAttribute('height', String(batFillH));
+      }
 
       const stop1 = document.getElementById('ep-tank-stop-1');
       const stop2 = document.getElementById('ep-tank-stop-2');
+      const sourceCard = document.getElementById('ep-svg-source-card');
+      const sourceTitle = document.getElementById('ep-svg-source-title');
+      const batOutline = document.getElementById('ep-svg-bat-outline');
+      const batCap = document.getElementById('ep-svg-bat-cap');
+      const energyWhEl = document.getElementById('ep-svg-energy-wh');
+      const energyJoulesEl = document.getElementById('ep-svg-energy-joules');
+
       const parseAiMin = (liveStr, fbHours) => {
         if (liveStr && typeof liveStr === 'string' && liveStr !== 'AC') {
           const hm = liveStr.match(/(\d+)\s*h\s*(\d+)\s*m/i);
@@ -5861,39 +6155,67 @@
         return Math.max(0, Math.round(Number(fbHours || 0) * 60));
       };
       const aiMinLeft = parseAiMin((!manualOverride && !isSimulating) ? epState.liveAiRuntime : null, autonomyHours);
-      const localAiTimeLabel = isAC
-        ? t('ep.svg.ai_time_ac')
-        : t('ep.svg.ai_time_bat_fmt', { min: aiMinLeft });
 
       if (isAC) {
-        stop1?.setAttribute('stop-color', '#38BDF8');
-        stop2?.setAttribute('stop-color', '#0284C7');
-        setTxt('ep-svg-source-title', t('ep.svg.ac_title'));
+        // Palette Blanc Crème en Secteur AC, tout en conservant le bord gris foncé (#475569) et les séparations noires de la batterie
+        stop1?.setAttribute('stop-color', '#C9BFA9');
+        stop2?.setAttribute('stop-color', '#F5EFE0');
+        sourceCard?.setAttribute('stroke', '#EDE4D3');
+        sourceCard?.setAttribute('stroke-opacity', '0.35');
+        batOutline?.setAttribute('stroke', '#475569');
+        batCap?.setAttribute('fill', '#475569');
+        if (sourceTitle) {
+          sourceTitle.textContent = t('ep.svg.ac_title');
+          sourceTitle.setAttribute('fill', '#F5EFE0');
+          sourceTitle.setAttribute('font-size', '10');
+        }
         setTxt('ep-svg-bat-inside-label', t('ep.svg.ac_inside_fmt', { pct: tankPct }));
-        setTxt('ep-svg-energy-wh', t('ep.svg.ac_plugged'));
-        setTxt('ep-svg-energy-joules', energyWh > 0
-          ? t('ep.svg.ac_reserve_fmt', { wh: epFmtDec(energyWh, 1) })
-          : t('ep.svg.ac_unlimited'));
-        setTxt('ep-svg-energy-autonomy', localAiTimeLabel);
+        if (energyWhEl) {
+          energyWhEl.textContent = t('ep.svg.ac_plugged');
+          energyWhEl.setAttribute('fill', '#FAF6EE');
+          energyWhEl.setAttribute('font-size', '14.5');
+          energyWhEl.setAttribute('y', '286');
+        }
+        if (energyJoulesEl) {
+          energyJoulesEl.textContent = t('ep.svg.ac_bat_fmt', { wh: epFmtDec(energyWh, 1), pct: tankPct });
+          energyJoulesEl.setAttribute('fill', '#E8DFCA');
+        }
+        setTxt('ep-svg-energy-autonomy', t('ep.svg.ac_active_fmt', { j: epFmtInt(energyJoules) }));
       } else {
-        setTxt('ep-svg-source-title', t('ep.svg.bat_title'));
+        sourceCard?.setAttribute('stroke', '#10B981');
+        sourceCard?.setAttribute('stroke-opacity', '0.45');
+        batOutline?.setAttribute('stroke', '#475569');
+        batCap?.setAttribute('fill', '#475569');
+        if (sourceTitle) {
+          sourceTitle.textContent = t('ep.svg.bat_title');
+          sourceTitle.setAttribute('fill', '#6EE7B7');
+          sourceTitle.setAttribute('font-size', '10.5');
+        }
         setTxt('ep-svg-bat-inside-label', `${tankPct}%`);
         if (fillRatio < 0.2) {
-          stop1?.setAttribute('stop-color', '#EF4444');
-          stop2?.setAttribute('stop-color', '#B91C1C');
+          stop1?.setAttribute('stop-color', '#B91C1C');
+          stop2?.setAttribute('stop-color', '#EF4444');
         } else if (fillRatio < 0.4) {
-          stop1?.setAttribute('stop-color', '#F59E0B');
-          stop2?.setAttribute('stop-color', '#B45309');
+          stop1?.setAttribute('stop-color', '#B45309');
+          stop2?.setAttribute('stop-color', '#F59E0B');
         } else {
-          stop1?.setAttribute('stop-color', '#10B981');
-          stop2?.setAttribute('stop-color', '#059669');
+          stop1?.setAttribute('stop-color', '#059669');
+          stop2?.setAttribute('stop-color', '#34D399');
         }
-        setTxt('ep-svg-energy-wh', `${epFmtDec(energyWh, 1)} Wh`);
-        setTxt('ep-svg-energy-joules', `= ${epFmtInt(energyJoules)} Joules`);
-        setTxt('ep-svg-energy-autonomy', localAiTimeLabel);
+        if (energyWhEl) {
+          energyWhEl.textContent = `${epFmtDec(energyWh, 1)} Wh`;
+          energyWhEl.setAttribute('fill', '#FFFFFF');
+          energyWhEl.setAttribute('font-size', '19');
+          energyWhEl.setAttribute('y', '288');
+        }
+        if (energyJoulesEl) {
+          energyJoulesEl.textContent = `= ${epFmtInt(energyJoules)} Joules`;
+          energyJoulesEl.setAttribute('fill', '#34D399');
+        }
+        setTxt('ep-svg-energy-autonomy', t('ep.svg.bat_avail_fmt', { pct: tankPct }));
       }
 
-      // 4. Liaisons horizontales & Colonne Droite : Rendement tok/J
+      // 4. Liaisons horizontales ÷ et = (animées uniquement si débit local actif)
       const linkLC = document.getElementById('ep-link-left-center');
       const linkCR = document.getElementById('ep-link-center-right');
       const effRatio = Math.min(1, Math.max(0.1, effTokPerJ / 3.0));
@@ -5918,8 +6240,9 @@
         }
       }
 
+      // 5. Colonne Droite — Sous-cadre 1 : RENDEMENT + Curseur Échelle 4 paliers
       let effColor = '#94A3B8';
-      let effLabel = t('ep.svg.eff_idle');
+      let effLabel = isCloudOnlyBlocked ? t('ep.svg.eff_cloud_na') : t('ep.svg.eff_idle');
       if (isFlowing) {
         if (effTokPerJ >= 2.0) {
           effColor = '#38BDF8';
@@ -5932,29 +6255,71 @@
           effLabel = t('ep.svg.eff_moderate');
         } else {
           effColor = '#F87171';
-          effLabel = t('ep.svg.eff_heavy');
+          effLabel = t('ep.svg.eff_low');
         }
       }
 
-      setTxt('ep-svg-formula-live', `${epFmtDec(safeSpeed, 1)} ÷ ${epFmtDec(safePower, 1)}`);
       const effValEl = document.getElementById('ep-svg-eff-val');
       const effBadgeEl = document.getElementById('ep-svg-eff-badge');
       if (effValEl) {
-        effValEl.textContent = epFmtDec(effTokPerJ, 2);
-        effValEl.setAttribute('fill', effColor);
+        effValEl.textContent = isCloudOnlyBlocked ? '—' : epFmtDec(effTokPerJ, 2);
+        effValEl.setAttribute('fill', isCloudOnlyBlocked ? '#64748B' : effColor);
       }
       if (effBadgeEl) {
         effBadgeEl.textContent = effLabel;
-        effBadgeEl.setAttribute('fill', effColor);
+        effBadgeEl.setAttribute('fill', isCloudOnlyBlocked ? '#FBBF24' : effColor);
+      }
+      const ptrX = epScaleX(effTokPerJ);
+      const ptrEl = document.getElementById('ep-eff-pointer');
+      if (ptrEl) ptrEl.setAttribute('transform', `translate(${ptrX.toFixed(1)}, 0)`);
+
+      // Sous-cadre 2 : AUTONOMIE IA ESTIMÉE (format "1h 21m" ou "AC Plugged (∞)" plus compact en Blanc Crème)
+      const autoBigEl = document.getElementById('ep-svg-ai-autonomy-big');
+      const autoCardEl = document.getElementById('ep-svg-autonomy-card');
+      if (isAC) {
+        if (autoBigEl) {
+          autoBigEl.textContent = t('ep.svg.autonomy_ac');
+          autoBigEl.setAttribute('fill', '#FAF6EE');
+          autoBigEl.setAttribute('font-size', '14.5');
+          autoBigEl.setAttribute('y', '239');
+        }
+        autoCardEl?.setAttribute('stroke', '#EDE4D3');
+        autoCardEl?.setAttribute('stroke-opacity', '0.35');
+      } else {
+        const autoColor = autonomyHours < 0.5 ? '#F87171' : (autonomyHours < 1.2 ? '#FBBF24' : '#F0ABFC');
+        const autoTxt = (!manualOverride && !isSimulating && epState.liveAiRuntime)
+          ? epFmtHours(aiMinLeft / 60)
+          : epFmtHours(autonomyHours);
+        if (autoBigEl) {
+          autoBigEl.textContent = autoTxt;
+          autoBigEl.setAttribute('fill', autoColor);
+          autoBigEl.setAttribute('font-size', '24');
+          autoBigEl.setAttribute('y', '242');
+        }
+        autoCardEl?.setAttribute('stroke', '#D946EF');
+        autoCardEl?.setAttribute('stroke-opacity', '0.45');
       }
 
-      setTxt('ep-svg-total-tokens', isAC
-        ? t('ep.svg.total_ac')
-        : (isFlowing ? `~${epFmtInt(totalTokens)} tokens` : t('ep.svg.total_idle')));
-      setTxt('ep-svg-total-calc', isAC
-        ? t('ep.svg.total_calc_ac_fmt', { spd: epFmtDec(safeSpeed, 1) })
-        : `${epFmtInt(energyJoules)} J × ${epFmtDec(effTokPerJ, 2)} tok/J`);
+      // Sous-cadre 3 : INFOS (formule, coût € requête + J/tok, profil LLM, tarif kWh)
+      const kwhFmt = epFmtDec(rateEurKwh, 2);
+      const reqShort = epFmtDec(safeReqMtok, 3);
+      if (isCloudOnlyBlocked) {
+        setTxt('ep-svg-formula-live', t('ep.svg.formula_cloud'));
+        setTxt('ep-svg-jpt', t('ep.svg.jpt_cloud'));
+        setTxt('ep-svg-llm-cap', t('ep.svg.cap_cloud'));
+        setTxt('ep-svg-tarif-ref', t('ep.svg.tarif_idle_fmt', { kwh: kwhFmt }));
+      } else {
+        setTxt('ep-svg-formula-live', `${epFmtDec(effectiveSpeed, 1)} ÷ ${epFmtDec(safePower, 1)} = ${epFmtDec(effTokPerJ, 2)} tok/J`);
+        setTxt('ep-svg-jpt', isFlowing
+          ? t('ep.svg.jpt_live_fmt', { req: reqShort, eur: epFmtDec(reqEur, 3), jpt: epFmtDec(joulesPerTok, 2) })
+          : t('ep.svg.jpt_idle_fmt', { req: reqShort }));
+        setTxt('ep-svg-llm-cap', t(epEstimateLlmProfileKey(effectiveSpeed, safePower)));
+        setTxt('ep-svg-tarif-ref', isFlowing
+          ? t('ep.svg.tarif_live_fmt', { mtok: epFmtDec(eurPerMtok, 3), kwh: kwhFmt })
+          : t('ep.svg.tarif_idle_fmt', { kwh: kwhFmt }));
+      }
 
+      // En-tête de carte (#ep-ai-time-badge & #ep-hdr-summary)
       const epAiBadge = document.getElementById('ep-ai-time-badge');
       const epAiDot = document.getElementById('ep-ai-time-dot');
       const epAiVal = document.getElementById('ep-ai-time-val');
@@ -5975,7 +6340,9 @@
 
       const epHdrSum = document.getElementById('ep-hdr-summary');
       if (epHdrSum) {
-        epHdrSum.textContent = `${epFmtDec(safeSpeed, 1)} tok/s ÷ ${epFmtDec(safePower, 0)} W = ${epFmtDec(effTokPerJ, 2)} tok/J`;
+        epHdrSum.textContent = isCloudOnlyBlocked
+          ? `${t('ep.svg.speed_na_cloud')} · ${epFmtDec(safePower, 0)} W`
+          : `${epFmtDec(effectiveSpeed, 1)} tok/s ÷ ${epFmtDec(safePower, 0)} W = ${epFmtDec(effTokPerJ, 2)} tok/J`;
       }
     }
 
@@ -5989,13 +6356,13 @@
 
       if (source === 'ac') {
         if (epState.isSimulating) epToggleSimulation();
-        if (btnAc) btnAc.className = 'px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold transition cursor-pointer';
+        if (btnAc) btnAc.className = 'px-2 py-0.5 rounded bg-[#FAF6EE]/15 text-[#FAF6EE] border border-[#EDE4D3]/35 font-bold transition cursor-pointer';
         if (btnBat) btnBat.className = 'px-2 py-0.5 rounded text-slate-400 hover:text-white font-semibold transition cursor-pointer';
         if (slider) {
           slider.disabled = true;
           slider.classList.add('opacity-40', 'cursor-not-allowed');
         }
-        if (icon) icon.className = 'fa-solid fa-plug text-sky-400';
+        if (icon) icon.className = 'fa-solid fa-plug text-[#FAF6EE]';
       } else {
         if (btnBat) btnBat.className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold transition cursor-pointer';
         if (btnAc) btnAc.className = 'px-2 py-0.5 rounded text-slate-400 hover:text-white font-semibold transition cursor-pointer';
@@ -6010,10 +6377,13 @@
 
     function epOnControlChange() {
       epState.manualOverride = true;
+      epState.cloudOnly = false;
       const slSpeed = document.getElementById('ep-slider-speed');
+      const slReq = document.getElementById('ep-slider-req');
       const slPower = document.getElementById('ep-slider-power');
       const slEnergy = document.getElementById('ep-slider-energy');
       if (slSpeed) epState.speedTps = parseFloat(slSpeed.value);
+      if (slReq) epState.reqMtok = parseFloat(slReq.value);
       if (slPower) epState.powerW = parseFloat(slPower.value);
       if (slEnergy && !slEnergy.disabled) epState.energyWh = parseFloat(slEnergy.value);
       epRender();
@@ -6021,15 +6391,16 @@
 
     function epApplyPreset(mode) {
       epState.manualOverride = true;
+      epState.cloudOnly = false;
       if (mode === 'idle') {
         epState.powerW = 12.0;
-        epState.speedTps = 6.0;
+        epState.speedTps = 0.0;
       } else if (mode === 'ia') {
         epState.powerW = 38.0;
-        epState.speedTps = 42.0;
+        epState.speedTps = 58.4;
       } else if (mode === 'max') {
         epState.powerW = 65.0;
-        epState.speedTps = 78.0;
+        epState.speedTps = 96.0;
       }
       const slPower = document.getElementById('ep-slider-power');
       const slSpeed = document.getElementById('ep-slider-speed');

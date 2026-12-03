@@ -82,7 +82,7 @@ ipc:
   polling_interval_sec: 1.0
 
 efficiency:
-  electricity_eur_per_kwh: 0.20
+  electricity_eur_per_kwh: 0.25
   discrete_ref_tok_per_j: 0.28
   discrete_ref_label: "GPU discret 300W (~0.28 tok/J)"
 
