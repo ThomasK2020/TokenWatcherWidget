@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TokenWatcher V4.2.9 MULTI-ENGINE — AI Telemetry & Dynamic Pipeline Cockpit</title>
+  <title>TokenWatcher V4.3.0 MULTI-ENGINE — AI Telemetry & Dynamic Pipeline Cockpit</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome 6 icons -->
@@ -727,7 +727,7 @@
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-sm md:text-base font-bold tracking-wider text-white" data-i18n="header.title">TOKENWATCHER</h1>
-            <span id="header-version-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-700/60 text-slate-200 border border-slate-500/40" data-i18n="header.version_badge">V4.2.9 MULTI-ENGINE</span>
+            <span id="header-version-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-700/60 text-slate-200 border border-slate-500/40" data-i18n="header.version_badge">V4.3.0 MULTI-ENGINE</span>
             <span id="header-preprod-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-700/80 text-slate-200 border border-slate-500/50 font-bold">PREPROD</span>
             <span id="header-i18n-saved-pill" class="hidden text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600/50">I18N Ready</span>
           </div>
@@ -2206,7 +2206,7 @@
     <span id="toast-msg">Action effectuée</span>
   </div>
 
-  <!-- ==================== JAVASCRIPT ROBUSTE V4.2.9 ==================== -->
+  <!-- ==================== JAVASCRIPT ROBUSTE V4.3.0 ==================== -->
   <script>
     const isPreprod = new URLSearchParams(window.location.search).get('mode') === 'preprod';
     let verboseMode = isPreprod;
@@ -2215,7 +2215,7 @@
     const DEFAULT_I18N = {
       fr: {
         "header.title": "TOKENWATCHER",
-        "header.version_badge": "V4.2.9 MULTI-ENGINE",
+        "header.version_badge": "V4.3.0 MULTI-ENGINE",
         "header.live_badge": "LIVE",
         "header.offline_badge": "OFFLINE",
         "header.verbose_tooltip": "Activer ou désactiver le simulateur et le mode préproduction (--preprod)",
@@ -2326,6 +2326,7 @@
         "engines.active_suffix": "actif",
         "engines.inactive_suffix": "Inactif",
         "engines.kv_slot_label": "KV Slot ({ctx}) :",
+        "engines.uma_est_tooltip": "Part estimée dans le pool sysfs GPU (catalogue Lemonade : {size} Go)",
         "engines.paged_cache_label": "Cache Contexte (Paged) :",
         "engines.batch_pill": "BATCH ({req} req · {wait} wait) ·",
         "engines.client_label": "Client:",
@@ -2618,7 +2619,7 @@
       },
       en: {
         "header.title": "TOKENWATCHER",
-        "header.version_badge": "V4.2.9 MULTI-ENGINE",
+        "header.version_badge": "V4.3.0 MULTI-ENGINE",
         "header.live_badge": "LIVE",
         "header.offline_badge": "OFFLINE",
         "header.verbose_tooltip": "Toggle Simulator & Preprod Mode (--preprod)",
@@ -2729,6 +2730,7 @@
         "engines.active_suffix": "active",
         "engines.inactive_suffix": "Inactive",
         "engines.kv_slot_label": "KV Slot ({ctx}):",
+        "engines.uma_est_tooltip": "Estimated share of sysfs GPU pool (Lemonade catalog: {size} GB)",
         "engines.paged_cache_label": "Context Cache (Paged):",
         "engines.batch_pill": "BATCH ({req} req · {wait} wait) ·",
         "engines.client_label": "Client:",
@@ -4106,6 +4108,11 @@
         const kvPct = Math.max(0, Math.min(100, Number(eng.kv_pct || 0)));
         const pctCls = !isOnline ? 'text-slate-400' : (kvPct >= 85 ? 'text-red-400' : 'text-violet-300');
         const flagsHtml = (eng.flags || []).map(f => `<span class="bg-[#171E2C] border border-[#232D42] px-1.5 py-0.5 rounded text-slate-300">${escapeHtml(f)}</span>`).join('');
+        const umaVal = Number(eng.uma_alloc_gb || 0).toFixed(1);
+        const umaLabel = eng.uma_estimated ? `~${umaVal} Go est.` : `${umaVal} Go`;
+        const umaTitle = eng.uma_estimated && Number(eng.est_size_gb || 0) > 0
+          ? `title="${escapeHtml(t('engines.uma_est_tooltip', { size: Number(eng.est_size_gb).toFixed(1) }))}"`
+          : '';
         return `
           <article class="tw-card-v34 tw-card-extra">
             <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -4113,7 +4120,7 @@
                 <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">${escapeHtml(eng.badge || '[ENGINE]')}</span>
                 <h3 class="text-xs font-bold text-white">${escapeHtml(eng.model || '--')}</h3>
                 <span class="text-[11px] text-[#94A3B8] bg-[#192132] px-1.5 py-0.5 rounded tabular-nums">:${Number(eng.port || 0)}</span>
-                <span class="text-[11px] text-slate-300 font-semibold">${Number(eng.uma_alloc_gb || 0).toFixed(1)} Go</span>
+                <span class="text-[11px] text-slate-300 font-semibold" ${umaTitle}>${umaLabel}</span>
               </div>
               <div class="flex items-center gap-2 font-mono text-[11.5px]">
                 <span class="${dotCls}"></span>
@@ -6477,7 +6484,7 @@
         const resp = await fetch(`file:///tmp/tokenwatcher_widget_state.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!resp.ok && resp.status !== 0) throw new Error(`HTTP ${resp.status}`);
         const payload = await resp.json();
-        if (payload && ['4.2.9', '4.2.8', '4.2.7', '4.2.6', '4.2.5', '4.2.4', '4.2.0', '4.1.1', '4.1.0', '4.0.4', '4.0.2'].includes(payload.schema_version)) {
+        if (payload && ['4.3.0', '4.2.9', '4.2.8', '4.2.7', '4.2.6', '4.2.5', '4.2.4', '4.2.0', '4.1.1', '4.1.0', '4.0.4', '4.0.2'].includes(payload.schema_version)) {
           const ageSec = (Date.now() / 1000) - Number(payload.timestamp || 0);
           const isFresh = ageSec <= 8.0;
           ipcLiveConnected = isFresh;

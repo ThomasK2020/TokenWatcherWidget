@@ -1,7 +1,7 @@
 {
   "fr": {
     "header.title": "TOKENWATCHER",
-    "header.version_badge": "V4.2.9 MULTI-ENGINE",
+    "header.version_badge": "V4.3.0 MULTI-ENGINE",
     "header.live_badge": "LIVE",
     "header.offline_badge": "OFFLINE",
     "header.verbose_tooltip": "Activer ou désactiver le simulateur et le mode préproduction (--preprod)",
@@ -109,6 +109,7 @@
     "engines.active_suffix": "actif",
     "engines.inactive_suffix": "Inactif",
     "engines.kv_slot_label": "KV Slot ({ctx}) :",
+    "engines.uma_est_tooltip": "Part estimée dans le pool sysfs GPU (catalogue Lemonade : {size} Go)",
     "engines.paged_cache_label": "Cache Contexte (Paged) :",
     "engines.batch_pill": "BATCH ({req} req · {wait} wait) ·",
     "engines.client_label": "Client:",
@@ -400,7 +401,7 @@
   },
   "en": {
     "header.title": "TOKENWATCHER",
-    "header.version_badge": "V4.2.9 MULTI-ENGINE",
+    "header.version_badge": "V4.3.0 MULTI-ENGINE",
     "header.live_badge": "LIVE",
     "header.offline_badge": "OFFLINE",
     "header.verbose_tooltip": "Toggle Simulator & Preprod Mode (--preprod)",
@@ -508,6 +509,7 @@
     "engines.active_suffix": "active",
     "engines.inactive_suffix": "Inactive",
     "engines.kv_slot_label": "KV Slot ({ctx}):",
+    "engines.uma_est_tooltip": "Estimated share of sysfs GPU pool (Lemonade catalog: {size} GB)",
     "engines.paged_cache_label": "Context Cache (Paged):",
     "engines.batch_pill": "BATCH ({req} req · {wait} wait) ·",
     "engines.client_label": "Client:",

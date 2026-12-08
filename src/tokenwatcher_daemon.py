@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Démon Principal TokenWatcher V4.2.9.
+Démon Principal TokenWatcher V4.3.0.
 Orchestre les 3 sondes (AmdSysfsProbe, EnginesHttpProbe, SqliteTelemetryReader)
 à un intervalle de 1.0s et écrit atomiquement l'état dans /tmp/tokenwatcher_widget_state.json.
 """
@@ -129,7 +129,7 @@ class TokenWatcherDaemon:
         return merged
 
     async def collect_once(self) -> Dict[str, Any]:
-        """Fusionner les données des 3 sondes dans le schéma JSON V4.2.9."""
+        """Fusionner les données des 3 sondes dans le schéma JSON V4.3.0."""
         if not self._full_config or self.engines_probe is None:
             self.load_ports_config()
 
@@ -268,17 +268,41 @@ class TokenWatcherDaemon:
         apu_total_gb = round(vram_total + mem_total_ram, 1) or 64.0
         rocm_gb = float(vllm_data.get("gtt_pool_gb", 0.0)) if vllm_data.get("online") else 0.0
 
+        extra_instances = list(vulkan_data.get("extra_lemonade") or []) + list(ollama_instances or [])
+        sysfs_gpu_pool_gb = max(0.0, (vram_used + gtt_used) - rocm_gb)
+        lem_est_extras = [
+            x for x in extra_instances
+            if x.get("online", True)
+            and x.get("engine") == "LEMONADE"
+            and x.get("uma_source") == "catalog_est"
+            and float(x.get("est_size_gb") or 0.0) > 0.0
+        ]
+
         if vulkan_data.get("uma_alloc_gb") is not None:
             vulkan_gb = float(vulkan_data["uma_alloc_gb"])
+        elif vulkan_data.get("online") and lem_est_extras and sysfs_gpu_pool_gb > 0.0:
+            prim_w = float(vulkan_data.get("primary_est_size_gb") or 0.0) or 1.0
+            tot_w = prim_w + sum(float(x.get("est_size_gb") or 0.0) for x in lem_est_extras)
+            vulkan_gb = round(sysfs_gpu_pool_gb * (prim_w / tot_w), 1)
+            for ex in lem_est_extras:
+                ex["uma_alloc_gb"] = round(sysfs_gpu_pool_gb * (float(ex.get("est_size_gb") or 0.0) / tot_w), 1)
+                ex["uma_estimated"] = True
+        elif not vulkan_data.get("online") and lem_est_extras and sysfs_gpu_pool_gb > 0.0:
+            vulkan_gb = 0.0
+            tot_w = sum(float(x.get("est_size_gb") or 0.0) for x in lem_est_extras)
+            for ex in lem_est_extras:
+                ex["uma_alloc_gb"] = round(sysfs_gpu_pool_gb * (float(ex.get("est_size_gb") or 0.0) / tot_w), 1)
+                ex["uma_estimated"] = True
         elif vulkan_data.get("online"):
-            vulkan_gb = round(max(0.0, (vram_used + gtt_used) - rocm_gb), 1)
+            vulkan_gb = round(sysfs_gpu_pool_gb, 1)
         else:
             vulkan_gb = 0.0
 
+        extra_gb = round(sum(float(x.get("uma_alloc_gb") or 0.0) for x in extra_instances), 1)
         os_used_ram = max(0.0, mem_total_ram - mem_avail_ram)
         # Isoler la part OS pure hors allocation IA déjà comptabilisée en GTT
-        os_gb = round(max(0.0, os_used_ram - max(0.0, vulkan_gb + rocm_gb - vram_used)), 1)
-        total_ai_gb = round(vulkan_gb + rocm_gb, 1)
+        os_gb = round(max(0.0, os_used_ram - max(0.0, vulkan_gb + rocm_gb + extra_gb - vram_used)), 1)
+        total_ai_gb = round(vulkan_gb + rocm_gb + extra_gb, 1)
         free_gb = round(max(0.0, apu_total_gb - total_ai_gb - os_gb), 1)
 
         def pct_of_apu(val: float) -> float:
@@ -299,11 +323,11 @@ class TokenWatcherDaemon:
         elif vulkan_data.get("vram_gb") is not None and vulkan_data.get("gtt_gb") is not None:
             vk_vram_gb = min(vulkan_tot_r, round(float(vulkan_data["vram_gb"]), 1))
             vk_gtt_gb = round(max(0.0, vulkan_tot_r - vk_vram_gb), 1)
-        elif rocm_tot_r <= 0.0:
+        elif rocm_tot_r <= 0.0 and extra_gb <= 0.0:
             vk_vram_gb = min(vulkan_tot_r, round(vram_used, 1))
             vk_gtt_gb = round(max(0.0, vulkan_tot_r - vk_vram_gb), 1)
         else:
-            share = vulkan_tot_r / max(0.1, vulkan_tot_r + rocm_tot_r)
+            share = vulkan_tot_r / max(0.1, vulkan_tot_r + rocm_tot_r + extra_gb)
             vk_vram_gb = min(vulkan_tot_r, round(vram_used * share, 1))
             vk_gtt_gb = round(max(0.0, vulkan_tot_r - vk_vram_gb), 1)
 
@@ -446,14 +470,6 @@ class TokenWatcherDaemon:
         else:
             ttft_sub = reuse_txt
 
-        extra_instances = list(vulkan_data.get("extra_lemonade") or []) + list(ollama_instances or [])
-        extra_gb = sum(float(x.get("uma_alloc_gb") or 0.0) for x in extra_instances)
-        if extra_gb > 0:
-            total_ai_gb = round(total_ai_gb + extra_gb, 1)
-            free_gb = round(max(0.0, apu_total_gb - total_ai_gb - os_gb), 1)
-            free_pct = pct_of_apu(free_gb)
-            total_ai_pct = pct_of_apu(total_ai_gb)
-
         hm_cloud_sess = sqlite_data.get("hermes", {}).get("latest_cloud_session") or hm_sess
         provider_name = str(hm_cloud_sess.get("provider") or "gemini").upper()
         cloud_model_name = str(hm_cloud_sess.get("model") or "gemini-4-hydrogen")
@@ -471,7 +487,7 @@ class TokenWatcherDaemon:
             active_topology = int(active_chains[0].get("topo_num") or active_topology)
 
         return {
-            "schema_version": "4.2.9",
+            "schema_version": "4.3.0",
             "timestamp": round(time.time(), 3),
             "active_topology": active_topology,
             "active_chains": active_chains,
@@ -994,15 +1010,23 @@ class TokenWatcherDaemon:
             if not inst.get("online", True):
                 continue
             alloc_gb = float(inst.get("uma_alloc_gb") or 0.0)
-            st_raw = str(inst.get("status") or "IDLE").upper()
-            e_live = "RUN" in st_raw or "ACTIVE" in st_raw
+            st_raw = str(inst.get("status") or ("RUN" if inst.get("is_busy") else "IDLE")).upper()
+            e_live = bool(inst.get("is_busy")) or ("RUN" in st_raw) or ("ACTIVE" in st_raw)
             has_model = bool(str(inst.get("model") or "").strip())
             if alloc_gb <= 0.0 and not e_live and not has_model:
                 continue
             e_port = inst.get("port") or 11434
             e_eng = str(inst.get("engine") or "ENGINE").upper()
+            e_recipe = str(inst.get("recipe") or "").strip().lower()
+            e_type = str(inst.get("model_type") or "").strip().lower()
             e_mod = str(inst.get("model") or "Modèle Local")
+            node_name = f"{e_eng} · ({e_recipe}) :{e_port}" if e_recipe else f"{e_eng} :{e_port}"
             eng_color = "lime" if "LEMONADE" in e_eng else "stone"
+            if inst.get("uma_estimated") and alloc_gb > 0:
+                uma_txt = f"~{alloc_gb:.1f} Go est."
+            else:
+                uma_txt = f"UMA {alloc_gb:.1f} Go"
+            meta_txt = f"{e_type} · {uma_txt}" if e_type else uma_txt
             chains.append(
                 {
                     "id": f"extra_{e_port}",
@@ -1010,7 +1034,7 @@ class TokenWatcherDaemon:
                     "accent": eng_color,
                     "state": "LIVE" if e_live else "READY",
                     "short_label": f"{e_eng} :{e_port}",
-                    "label": f"LOCALHOST ──► {e_eng} :{e_port} ({e_mod})",
+                    "label": f"LOCALHOST ──► {node_name} ({e_mod})",
                     "nodes": [
                         {
                             "key": f"client_{e_port}",
@@ -1028,9 +1052,9 @@ class TokenWatcherDaemon:
                             "key": f"extra_{e_port}",
                             "icon": "fa-server",
                             "color": eng_color,
-                            "name": f"{e_eng} :{e_port}",
+                            "name": node_name,
                             "sub": e_mod,
-                            "meta": f"UMA {alloc_gb:.1f} Go",
+                            "meta": meta_txt,
                             "status": st_raw,
                             "live": e_live,
                         },
@@ -1080,7 +1104,7 @@ async def _run_once(daemon: TokenWatcherDaemon) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="TokenWatcher Telemetry Daemon V4.2.9")
+    parser = argparse.ArgumentParser(description="TokenWatcher Telemetry Daemon V4.3.0")
     parser.add_argument("--once", action="store_true", help="Exécute un cycle de collecte unique puis quitte.")
     args = parser.parse_args()
 

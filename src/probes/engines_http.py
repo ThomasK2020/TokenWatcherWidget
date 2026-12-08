@@ -267,10 +267,28 @@ class EnginesHttpProbe:
         admin_host = admin_cfg.get("host", "127.0.0.1")
         admin_port = int(admin_cfg.get("port", 13305))
         health_ep = admin_cfg.get("health_endpoint", "/api/v1/health")
+        models_ep = admin_cfg.get("models_endpoint", "/api/v1/models")
         proxy_port = int(proxy_cfg.get("port", 13306))
 
         health_url = f"http://{admin_host}:{admin_port}{health_ep}"
-        health_data = await asyncio.to_thread(self._http_get_json, health_url, 1.0)
+        admin_models_url = f"http://{admin_host}:{admin_port}{models_ep}"
+        health_data, admin_models_data = await asyncio.gather(
+            asyncio.to_thread(self._http_get_json, health_url, 1.0),
+            asyncio.to_thread(self._http_get_json, admin_models_url, 1.0),
+        )
+        catalog_sizes: Dict[str, float] = {}
+        if isinstance(admin_models_data, dict):
+            for cm in admin_models_data.get("data") or []:
+                if not isinstance(cm, dict):
+                    continue
+                sz = cm.get("size")
+                if not isinstance(sz, (int, float)) or float(sz) <= 0:
+                    continue
+                sz_f = float(sz)
+                if cm.get("id"):
+                    catalog_sizes[str(cm["id"])] = sz_f
+                if cm.get("checkpoint"):
+                    catalog_sizes[str(cm["checkpoint"])] = sz_f
 
         pid, cmd_args = await asyncio.to_thread(self._find_proc_info, ("llama-server",))
         model_name = "Aucun modèle chargé"
@@ -488,33 +506,50 @@ class EnginesHttpProbe:
                 e_ctx = int((m_extra.get("recipe_options") or {}).get("ctx_size") or 32768)
                 e_used = 0
                 e_tps = 0.0
+                e_active_slots = False
                 if isinstance(e_slots, list) and e_slots and isinstance(e_slots[0], dict):
                     es0 = e_slots[0]
                     e_ctx = int(es0.get("n_ctx") or e_ctx)
                     e_used = int(es0.get("n_past") or es0.get("n_prompt_tokens") or 0)
+                    e_active_slots = any(bool(s.get("is_processing")) for s in e_slots if isinstance(s, dict))
                     raw_et = es0.get("timings")
                     et: Dict[str, Any] = raw_et if isinstance(raw_et, dict) else {}
                     e_tps = round(float(et.get("predicted_per_second") or 0.0), 1)
                 e_pid = m_extra.get("pid") if isinstance(m_extra.get("pid"), int) else None
                 e_gb = await asyncio.to_thread(self._read_fdinfo_drm_gb, e_pid)
                 e_dev = str(m_extra.get("device") or "gpu").upper()
+                e_recipe = str(m_extra.get("recipe") or "llamacpp").strip().lower()
+                e_type = str(m_extra.get("type") or "").strip().lower()
+                e_model_name = str(m_extra.get("model_name") or f"Model :{e_port}")
+                e_ckpt = str(m_extra.get("checkpoint") or "")
+                e_est_size = round(float(catalog_sizes.get(e_model_name) or catalog_sizes.get(e_ckpt) or 0.0), 1)
+                e_is_busy = bool(m_extra.get("is_busy", False) or m_extra.get("is_streaming", False) or e_active_slots)
+                e_uma_source = "fdinfo" if e_gb is not None else ("catalog_est" if e_est_size > 0 else "unknown")
                 extra_lemonade.append({
                     "id": f"lemonade-{idx}-{e_port}",
                     "online": bool(m_extra.get("backend_alive", True)),
-                    "is_busy": bool(m_extra.get("is_busy", False) or m_extra.get("is_streaming", False)),
+                    "is_busy": e_is_busy,
+                    "status": "RUN" if e_is_busy else "IDLE",
+                    "engine": "LEMONADE",
+                    "recipe": e_recipe,
+                    "model_type": e_type,
                     "badge": f"[LEMONADE · {e_dev}]",
-                    "model": str(m_extra.get("model_name") or f"Model :{e_port}"),
+                    "model": e_model_name,
                     "host": f"http://{e_host}",
                     "port": e_port,
                     "speed_tps": e_tps,
-                    "uma_alloc_gb": round(float(e_gb or 0.0), 1),
+                    "uma_alloc_gb": round(float(e_gb), 1) if e_gb is not None else 0.0,
+                    "uma_source": e_uma_source,
+                    "est_size_gb": e_est_size,
+                    "uma_estimated": False,
                     "kv_used_tokens": e_used,
                     "kv_max_tokens": e_ctx,
                     "kv_pct": min(100, round((e_used / max(1, e_ctx)) * 100)),
-                    "flags": [f"Device {e_dev}", str(m_extra.get("recipe") or "llamacpp")],
+                    "flags": [f"Device {e_dev}", e_recipe] + ([e_type] if e_type else []),
                     "client_name": "Lemonade",
                 })
 
+        primary_est_size = round(float(catalog_sizes.get(model_name) or catalog_sizes.get(ckpt_str) or 0.0), 1)
         return {
             "online": online,
             "badge": "[VULKAN]",
@@ -527,6 +562,7 @@ class EnginesHttpProbe:
             "slots_active": active_slots_cnt,
             "slots_total": total_slots_cnt,
             "extra_lemonade": extra_lemonade,
+            "primary_est_size_gb": primary_est_size,
             "speed_tps": round(tg_tps, 1),
             "speed_pp_tps": round(pp_tps),
             "ttft_sec": round(ttft_sec, 2),
@@ -748,16 +784,24 @@ class EnginesHttpProbe:
                 str(details.get("parameter_size") or ""),
                 str(details.get("quantization_level") or ""),
             ]
+            size_gb = round(size_vram / (1024 ** 3), 1)
             instances.append({
                 "id": f"ollama-{idx}-{o_port}",
                 "online": True,
                 "is_busy": False,
+                "status": "IDLE",
+                "engine": "OLLAMA",
+                "recipe": str(details.get("format") or "gguf").lower(),
+                "model_type": "llm",
                 "badge": "[OLLAMA]",
                 "model": name,
                 "host": f"http://{o_host}",
                 "port": o_port,
                 "speed_tps": 0.0,
-                "uma_alloc_gb": round(size_vram / (1024 ** 3), 1),
+                "uma_alloc_gb": size_gb,
+                "uma_source": "ollama_ps",
+                "est_size_gb": size_gb,
+                "uma_estimated": False,
                 "kv_used_tokens": 0,
                 "kv_max_tokens": ctx_len,
                 "kv_pct": 0,
