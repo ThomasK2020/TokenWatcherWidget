@@ -14,17 +14,17 @@ Sur un poste disposant déjà de son environnement IA (Lemonade, vLLM, Ollama, O
 
 ```bash
 # Exécution directe en une ligne depuis GitHub (0 sudo requis sur Ubuntu GNOME standard)
-curl -fsSL https://raw.githubusercontent.com/ThomasK2020/local-ai-workstation-setup/main/scripts/setup-autonomous-AIprojects.sh | bash -s -- --module widget
+curl -fsSL https://raw.githubusercontent.com/ThomasK2020/local-ai-workstation-setup/main/scripts/setup-Standalone-AIprojects.sh | bash -s -- --module widget
 ```
 
 Ou depuis un clone local de `local-ai-workstation-setup` :
 
 ```bash
 # Audit préalable à blanc (vérifie APT, typelibs WebKit-6.0, systemd --user et ports IA actifs)
-bash scripts/setup-autonomous-AIprojects.sh --module widget --dry-run
+bash scripts/setup-Standalone-AIprojects.sh --module widget --dry-run
 
 # Installation / mise à jour dans ~/Projects/TokenWatcherWidget (ou --dir <chemin>)
-bash scripts/setup-autonomous-AIprojects.sh --module widget
+bash scripts/setup-Standalone-AIprojects.sh --module widget
 ```
 
 Ce flux extrait automatiquement les typelibs `WebKit-6.0` et `JavaScriptCore-6.0` dans `~/.local/lib/girepository-1.0` si `gir1.2-webkit-6.0` est absent, préserve `config/tokenwatcher.yaml`, exécute un smoke-test headless GTK4/WebKit6, active `tokenwatcher-daemon.service` et valide la génération de `/tmp/tokenwatcher_widget_state.json`.
