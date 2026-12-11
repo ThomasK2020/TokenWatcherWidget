@@ -1,4 +1,4 @@
-# TokenWatcher Cockpit V5.0.0 MULTI-ENGINE
+# TokenWatcher Cockpit V5.0.1 MULTI-ENGINE
 
 Cockpit de télémétrie temps réel (`1,0 s`) pour stations IA locales AMD (APU Strix Halo UMA / GPU Radeon : Vulkan `llama-server`, Lemonade multimodal, ComfyUI ROCm, ROCm `vLLM` V0/V1 & mode hybride `[DUAL RUN]`, `Ollama`, proxy `OpenCode`, `Open WebUI`) et quotas Cloud multi-profils (`Hermes Agent`).
 
@@ -51,7 +51,7 @@ chmod +x scripts/*.sh
 systemctl --user enable --now tokenwatcher-daemon.service
 ```
 
-`install_local_widget.sh` crée l'environnement Python hybride `.venv` (`--system-site-packages`), déploie `tokenwatcher-daemon.service` et `tokenwatcher-widget.service` dans `~/.config/systemd/user/` avec les chemins dynamiques du poste, et génère le lanceur GNOME **TokenWatcher Cockpit V5.0.0**.
+`install_local_widget.sh` crée l'environnement Python hybride `.venv` (`--system-site-packages`), déploie `tokenwatcher-daemon.service` et `tokenwatcher-widget.service` dans `~/.config/systemd/user/` avec les chemins dynamiques du poste, et génère le lanceur GNOME **TokenWatcher Cockpit V5.0.1**.
 
 ---
 
@@ -73,7 +73,7 @@ systemctl --user enable --now tokenwatcher-daemon.service
 
 ---
 
-## Architecture & Capacités Clés (V5.0.0 MULTI-ENGINE)
+## Architecture & Capacités Clés (V5.0.1 MULTI-ENGINE)
 
 - **Chaînes d'exécution parallèles (`active_chains`), vLLM ROCm V0/V1 (`[DUAL RUN]`) & Multimodal (Lemonade + ComfyUI)** : Détection simultanée des orchestrations hybrides (`Hermes (Cloud) ──► OpenCode (Local)` + sous-agents Cloud), suivi temps réel des moteurs locaux (`Vulkan :8001/:8002`, `Lemonade :13305`, `Proxy :13306`, `ROCm vLLM :8000` V0/V1 avec résolution dynamique du client et mode hybride `DUAL ENGINE`, `ComfyUI :8188`, `OpenWebUI :8080`, `Ollama :11434`), distinction automatique LLM vs moteurs multimodaux (`sd-cpp`, `whispercpp`, `kokoro`, workflows `ComfyUI` image/vidéo/audio) et suivi mémoire unifiée `VRAM + GTT` (`sysfs` + `/proc/<pid>/fdinfo`) avec jauge de plafond GPU physique.
 - **Quotas Cloud Multi-Profils & Jauges 10 Carrés** : Agrégation SQLite multi-profils Hermes (`include_all_profiles: true`), fenêtres glissantes `TokPerMin (60s)`, `RPM`, `RPD`, compteurs cumulés `1H | 4H | 1D`, jauges segmentées 10 carrés (`Jauge de l'Usage des Tokens`) et modale d'aide interactive.

@@ -1,7 +1,7 @@
 {
   "fr": {
     "header.title": "TOKENWATCHER",
-    "header.version_badge": "V5.0.0 MULTI-ENGINE",
+    "header.version_badge": "V5.0.1 MULTI-ENGINE",
     "header.live_badge": "LIVE",
     "header.offline_badge": "OFFLINE",
     "header.verbose_tooltip": "Activer ou désactiver le simulateur et le mode préproduction (--preprod)",
@@ -421,7 +421,7 @@
   },
   "en": {
     "header.title": "TOKENWATCHER",
-    "header.version_badge": "V5.0.0 MULTI-ENGINE",
+    "header.version_badge": "V5.0.1 MULTI-ENGINE",
     "header.live_badge": "LIVE",
     "header.offline_badge": "OFFLINE",
     "header.verbose_tooltip": "Toggle Simulator & Preprod Mode (--preprod)",

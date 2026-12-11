@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Démon Principal TokenWatcher V5.0.0.
+Démon Principal TokenWatcher V5.0.1.
 Orchestre les 3 sondes (AmdSysfsProbe, EnginesHttpProbe, SqliteTelemetryReader)
 à un intervalle de 1.0s et écrit atomiquement l'état dans /tmp/tokenwatcher_widget_state.json.
 """
@@ -147,7 +147,7 @@ class TokenWatcherDaemon:
         return merged
 
     async def collect_once(self) -> Dict[str, Any]:
-        """Fusionner les données des 3 sondes dans le schéma JSON V5.0.0."""
+        """Fusionner les données des 3 sondes dans le schéma JSON V5.0.1."""
         if not self._full_config or self.engines_probe is None:
             self.load_ports_config()
 
@@ -229,14 +229,17 @@ class TokenWatcherDaemon:
                 float(vulkan_data.get("speed_tps", 0.0)) + float(vllm_data.get("speed_tps", 0.0)),
                 1,
             )
-            pp_speed = int(vulkan_data.get("speed_pp_tps", 0))
+            pp_speed = max(
+                int(vulkan_data.get("speed_pp_tps", 0)),
+                int(vllm_data.get("speed_pp_tps", 0)),
+            )
             ttft_candidates = [
                 x for x in (float(vulkan_data.get("ttft_sec", 0.0)), float(vllm_data.get("avg_ttft_sec", 0.0))) if x > 0
             ]
             ttft_sec = round(min(ttft_candidates), 2) if ttft_candidates else 0.0
         elif is_rocm:
             tg_speed = float(vllm_data.get("speed_tps", 0.0))
-            pp_speed = 0
+            pp_speed = int(vllm_data.get("speed_pp_tps", 0))
             ttft_sec = float(vllm_data.get("avg_ttft_sec", 0.0))
         else:
             tg_speed = float(vulkan_data.get("speed_tps", 0.0))
@@ -526,6 +529,7 @@ class TokenWatcherDaemon:
             "running_reqs": vllm_data["running_reqs"],
             "waiting_reqs": vllm_data["waiting_reqs"],
             "speed_tps": vllm_data["speed_tps"],
+            "speed_pp_tps": int(vllm_data.get("speed_pp_tps", 0)),
             "gtt_pool_gb": rocm_tot_r,
             "gtt_pool_pct": vllm_card_pct,
             "vram_gb": rc_vram_gb,
@@ -705,7 +709,7 @@ class TokenWatcherDaemon:
             active_topology = int(active_chains[0].get("topo_num") or active_topology)
 
         return {
-            "schema_version": "5.0.0",
+            "schema_version": "5.0.1",
             "timestamp": round(time.time(), 3),
             "active_topology": active_topology,
             "active_chains": active_chains,
@@ -1716,7 +1720,7 @@ async def _run_once(daemon: TokenWatcherDaemon) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="TokenWatcher Telemetry Daemon V5.0.0")
+    parser = argparse.ArgumentParser(description="TokenWatcher Telemetry Daemon V5.0.1")
     parser.add_argument("--once", action="store_true", help="Exécute un cycle de collecte unique puis quitte.")
     args = parser.parse_args()
 

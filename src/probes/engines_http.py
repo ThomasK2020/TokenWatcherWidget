@@ -25,10 +25,16 @@ class EnginesHttpProbe:
         self._last_vulkan_ttft_source: str = "idle"
         self._prev_vulkan_prompt_sec: Optional[float] = None
         self._prev_vulkan_prompt_tok: Optional[float] = None
-        # État monotone vLLM (V0 + V1) pour calcul tok/s temps réel
+        # État monotone vLLM (V0 + V1) pour calcul tok/s temps réel (TG & PP)
         self._prev_vllm_gen_tok: Optional[int] = None
         self._prev_vllm_ts: Optional[float] = None
+        self._prev_vllm_itl_sum: float = 0.0
+        self._prev_vllm_itl_cnt: float = 0.0
+        self._prev_vllm_prefill_tok: float = 0.0
+        self._prev_vllm_ttft_sum: float = 0.0
+        self._prev_vllm_ttft_cnt: float = 0.0
         self._last_vllm_tps: float = 0.0
+        self._last_vllm_pp_tps: int = 0
         # Cache non-bloquant ComfyUI (:8188) : TTL 15s sur /system_stats et transition sur /history
         self._comfy_stats_cache: Optional[Dict[str, Any]] = None
         self._comfy_stats_ts: float = 0.0
@@ -472,51 +478,105 @@ class EnginesHttpProbe:
         return None, []
 
     @staticmethod
-    def _read_fdinfo_drm_split(pid: Optional[int]) -> Optional[tuple[float, float, float]]:
+    def _collect_proc_tree_pids(root_pid: int, max_pids: int = 32) -> List[int]:
+        """Collecter un PID racine et tous ses processus enfants/descendants (ex: APIServer -> VLLM::EngineCore)."""
+        pids: List[int] = [root_pid]
+        seen: set[int] = {root_pid}
+        idx = 0
+        while idx < len(pids) and len(pids) < max_pids:
+            cur = pids[idx]
+            idx += 1
+            task_dir = Path(f"/proc/{cur}/task")
+            try:
+                t_entries = list(task_dir.iterdir())
+            except OSError:
+                continue
+            for t_dir in t_entries:
+                try:
+                    ch_txt = (t_dir / "children").read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    continue
+                for tok in ch_txt.split():
+                    if tok.isdigit():
+                        cpid = int(tok)
+                        if cpid not in seen:
+                            seen.add(cpid)
+                            pids.append(cpid)
+                            if len(pids) >= max_pids:
+                                break
+        if len(pids) == 1:
+            # Fallback si /proc/<pid>/task/<tid>/children est indisponible dans le noyau
+            try:
+                for p_dir in Path("/proc").iterdir():
+                    if not p_dir.name.isdigit():
+                        continue
+                    cpid = int(p_dir.name)
+                    if cpid in seen:
+                        continue
+                    stat_txt = (p_dir / "stat").read_text(encoding="utf-8", errors="ignore")
+                    rparen = stat_txt.rfind(")")
+                    if rparen < 0:
+                        continue
+                    fields = stat_txt[rparen + 2 :].split()
+                    if len(fields) >= 2 and fields[1].isdigit() and int(fields[1]) in seen:
+                        seen.add(cpid)
+                        pids.append(cpid)
+                        if len(pids) >= max_pids:
+                            break
+            except OSError:
+                pass
+        return pids
+
+    @classmethod
+    def _read_fdinfo_drm_split(cls, pid: Optional[int]) -> Optional[tuple[float, float, float]]:
         if pid is None:
             return None
-        fdinfo_dir = Path(f"/proc/{pid}/fdinfo")
         vram_kib = 0
         gtt_kib = 0
         seen_ids: set[str] = set()
         read_any = False
-        try:
-            entries = list(fdinfo_dir.iterdir())
-        except OSError:
-            return None
-        for fd_file in entries:
+        for target_pid in cls._collect_proc_tree_pids(pid):
+            fdinfo_dir = Path(f"/proc/{target_pid}/fdinfo")
             try:
-                txt = fd_file.read_text(encoding="utf-8", errors="ignore")
-                read_any = True
+                entries = list(fdinfo_dir.iterdir())
             except OSError:
                 continue
-            if "drm-driver:" not in txt:
-                continue
-            client_id = None
-            for line in txt.splitlines():
-                if line.startswith("drm-client-id:"):
-                    client_id = line.split(":", 1)[1].strip()
-                    break
-            if client_id and client_id in seen_ids:
-                continue
-            if client_id:
-                seen_ids.add(client_id)
-            for line in txt.splitlines():
-                m = re.match(r"^drm-memory-(vram|gtt):\s*(\d+)\s*(KiB|MiB|B)?", line.strip())
-                if m:
-                    kind = m.group(1)
-                    val = int(m.group(2))
-                    unit = m.group(3) or "B"
-                    if unit == "MiB":
-                        kib = val * 1024
-                    elif unit == "KiB":
-                        kib = val
-                    else:
-                        kib = val // 1024
-                    if kind == "vram":
-                        vram_kib += kib
-                    else:
-                        gtt_kib += kib
+            for fd_file in entries:
+                try:
+                    txt = fd_file.read_text(encoding="utf-8", errors="ignore")
+                    read_any = True
+                except OSError:
+                    continue
+                if "drm-driver:" not in txt:
+                    continue
+                drm_driver = "drm"
+                client_id = None
+                for line in txt.splitlines():
+                    if line.startswith("drm-driver:"):
+                        drm_driver = line.split(":", 1)[1].strip() or "drm"
+                    elif line.startswith("drm-client-id:"):
+                        client_id = line.split(":", 1)[1].strip()
+                dedup_key = f"{drm_driver}:{client_id}" if client_id else None
+                if dedup_key and dedup_key in seen_ids:
+                    continue
+                if dedup_key:
+                    seen_ids.add(dedup_key)
+                for line in txt.splitlines():
+                    m = re.match(r"^drm-memory-(vram|gtt):\s*(\d+)\s*(KiB|MiB|B)?", line.strip())
+                    if m:
+                        kind = m.group(1)
+                        val = int(m.group(2))
+                        unit = m.group(3) or "B"
+                        if unit == "MiB":
+                            kib = val * 1024
+                        elif unit == "KiB":
+                            kib = val
+                        else:
+                            kib = val // 1024
+                        if kind == "vram":
+                            vram_kib += kib
+                        else:
+                            gtt_kib += kib
         total_kib = vram_kib + gtt_kib
         if not read_any or total_kib == 0:
             return None
@@ -1089,7 +1149,7 @@ class EnginesHttpProbe:
         models_url = f"http://{r_host}:{r_port}{models_ep}"
         pid, cmd_args = await asyncio.to_thread(
             self._find_proc_info,
-            ("vllm.entrypoints", "vllm serve", "/bin/vllm", "vllm_engine"),
+            ("vllm.entrypoints", "vllm serve", "/bin/vllm", "vllm_engine", "VLLM::EngineCore"),
         )
 
         metrics_raw, models_data, fdinfo_split = await asyncio.gather(
@@ -1123,7 +1183,18 @@ class EnginesHttpProbe:
                         vllm_max_len = int(tail_v)
                         break
 
-        vllm_quant = "AWQ 4-bit" if ("awq" in model_name.lower() or "awq" in cmd_joined.lower() or "compressed-tensors" in cmd_joined.lower()) else "AWQ/BF16"
+        m_low = model_name.lower()
+        c_low = cmd_joined.lower()
+        if "awq" in m_low or "awq" in c_low or "compressed-tensors" in c_low:
+            vllm_quant = "AWQ 4-bit"
+        elif "gptq" in m_low or "gptq" in c_low or "int4" in m_low:
+            vllm_quant = "GPTQ 4-bit"
+        elif "mxfp4" in m_low or "fp4" in m_low or "gpt-oss" in m_low:
+            vllm_quant = "MXFP4"
+        elif "fp8" in m_low or "fp8" in c_low:
+            vllm_quant = "FP8"
+        else:
+            vllm_quant = "BF16/FP16"
         vllm_flags: List[str] = ["/dev/kfd", "PagedAttention"]
         if "--enforce-eager" in cmd_joined:
             vllm_flags.append("enforce-eager")
@@ -1135,7 +1206,13 @@ class EnginesHttpProbe:
         if not metrics_raw:
             self._prev_vllm_gen_tok = None
             self._prev_vllm_ts = None
+            self._prev_vllm_itl_sum = 0.0
+            self._prev_vllm_itl_cnt = 0.0
+            self._prev_vllm_prefill_tok = 0.0
+            self._prev_vllm_ttft_sum = 0.0
+            self._prev_vllm_ttft_cnt = 0.0
             self._last_vllm_tps = 0.0
+            self._last_vllm_pp_tps = 0
             return {
                 "online": False,
                 "badge": "[ROCm 7.x]",
@@ -1145,6 +1222,7 @@ class EnginesHttpProbe:
                 "running_reqs": 0,
                 "waiting_reqs": 0,
                 "speed_tps": 0.0,
+                "speed_pp_tps": 0,
                 "gtt_pool_gb": fdinfo_gb or 0.0,
                 "vram_gb": fdinfo_vram_gb or 0.0,
                 "gtt_gb": fdinfo_gtt_gb or 0.0,
@@ -1220,14 +1298,61 @@ class EnginesHttpProbe:
         prompt_tot = int(prom.get("vllm:prompt_tokens_total", 0.0))
         served_tot = gen_tot + prompt_tot
 
+        # Débit Prefill (PP tok/s) synchronisé sur l'incrément de ttft_cnt (prefill_tok pouvant précéder ttft_sum d'un tick)
+        prefill_tok = float(prom.get("vllm:request_prefill_kv_computed_tokens_sum", 0.0)) or float(prompt_tot)
+        if ttft_cnt < self._prev_vllm_ttft_cnt or ttft_sum < self._prev_vllm_ttft_sum or prefill_tok < self._prev_vllm_prefill_tok:
+            self._prev_vllm_ttft_cnt = 0.0
+            self._prev_vllm_ttft_sum = 0.0
+            self._prev_vllm_prefill_tok = 0.0
+        if ttft_cnt > self._prev_vllm_ttft_cnt:
+            d_ttft = ttft_sum - self._prev_vllm_ttft_sum
+            d_pp_tok = prefill_tok - self._prev_vllm_prefill_tok
+            if self._prev_vllm_ttft_cnt > 0.0 and d_ttft > 0.005 and d_pp_tok >= 1.0:
+                self._last_vllm_pp_tps = int(round(d_pp_tok / d_ttft))
+            elif ttft_sum > 0.005 and prefill_tok >= 1.0:
+                self._last_vllm_pp_tps = int(round(prefill_tok / ttft_sum))
+            self._prev_vllm_ttft_cnt = ttft_cnt
+            self._prev_vllm_ttft_sum = ttft_sum
+            self._prev_vllm_prefill_tok = prefill_tok
+
+        # Débit Decode (TG tok/s) : inter_token_latency_seconds V1 (prioritaire sur fin de requête) + delta monotone temps réel
+        itl_sum = float(
+            prom.get(
+                "vllm:inter_token_latency_seconds_sum",
+                prom.get("vllm:time_per_output_token_seconds_sum", 0.0),
+            )
+        )
+        itl_cnt = float(
+            prom.get(
+                "vllm:inter_token_latency_seconds_count",
+                prom.get("vllm:time_per_output_token_seconds_count", 0.0),
+            )
+        )
+        if itl_cnt < self._prev_vllm_itl_cnt or itl_sum < self._prev_vllm_itl_sum:
+            self._prev_vllm_itl_sum = 0.0
+            self._prev_vllm_itl_cnt = 0.0
+        d_itl_sum = itl_sum - self._prev_vllm_itl_sum
+        d_itl_cnt = itl_cnt - self._prev_vllm_itl_cnt
+        self._prev_vllm_itl_sum = itl_sum
+        self._prev_vllm_itl_cnt = itl_cnt
+
         now_mono = time.monotonic()
         live_tps = 0.0
-        if self._prev_vllm_gen_tok is not None and self._prev_vllm_ts is not None:
+        if d_itl_sum > 0.005 and d_itl_cnt >= 1.0:
+            live_tps = round(d_itl_cnt / d_itl_sum, 1)
+            self._last_vllm_tps = live_tps
+        elif self._prev_vllm_gen_tok is not None and self._prev_vllm_ts is not None:
             dt = now_mono - self._prev_vllm_ts
             d_tok = gen_tot - self._prev_vllm_gen_tok
-            if dt >= 0.05 and d_tok > 0:
-                live_tps = round(d_tok / dt, 1)
-                self._last_vllm_tps = live_tps
+            if d_tok < 0:
+                self._prev_vllm_gen_tok = gen_tot
+            elif dt >= 0.05 and d_tok > 0:
+                win_tps = round(d_tok / dt, 1)
+                if running > 0 or self._last_vllm_tps <= 0.0:
+                    live_tps = win_tps
+                    self._last_vllm_tps = win_tps
+                else:
+                    live_tps = self._last_vllm_tps
         self._prev_vllm_gen_tok = gen_tot
         self._prev_vllm_ts = now_mono
 
@@ -1235,13 +1360,11 @@ class EnginesHttpProbe:
             speed_tps = live_tps
         elif self._last_vllm_tps > 0.0:
             speed_tps = self._last_vllm_tps
+        elif itl_sum > 0.005 and itl_cnt >= 1.0:
+            speed_tps = round(itl_cnt / itl_sum, 1)
+            self._last_vllm_tps = speed_tps
         else:
-            decode_sum = float(
-                prom.get(
-                    "vllm:request_decode_time_seconds_sum",
-                    prom.get("vllm:time_per_output_token_seconds_sum", 0.0),
-                )
-            )
+            decode_sum = float(prom.get("vllm:request_decode_time_seconds_sum", 0.0))
             e2e_sum = float(prom.get("vllm:e2e_request_latency_seconds_sum", 0.0))
             if decode_sum > 0.0 and gen_tot > 0:
                 speed_tps = round(gen_tot / decode_sum, 1)
@@ -1262,6 +1385,7 @@ class EnginesHttpProbe:
             "running_reqs": running,
             "waiting_reqs": waiting,
             "speed_tps": speed_tps,
+            "speed_pp_tps": self._last_vllm_pp_tps,
             "gtt_pool_gb": round(pool_gb, 1),
             "vram_gb": round(fdinfo_vram_gb, 1) if fdinfo_vram_gb is not None else None,
             "gtt_gb": round(fdinfo_gtt_gb, 1) if fdinfo_gtt_gb is not None else None,
