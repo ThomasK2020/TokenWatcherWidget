@@ -1,4 +1,4 @@
-# Configuration dynamique des ports, profils Hermes, efficacité énergétique et quotas — TokenWatcher V4.3.0
+# Configuration dynamique des ports, profils Hermes, efficacité énergétique et quotas — TokenWatcher V5.0.0
 services:
   proxy:
     host: "127.0.0.1"
@@ -14,6 +14,7 @@ services:
     port: 13305
     health_endpoint: "/api/v1/health"
     models_endpoint: "/api/v1/models"
+    metrics_endpoint: "/metrics"
   vllm_rocm:
     host: "127.0.0.1"
     port: 8000
@@ -26,6 +27,14 @@ services:
     host: "127.0.0.1"
     port: 11434
     ps_endpoint: "/api/ps"
+  comfyui:
+    host: "127.0.0.1"
+    port: 8188
+    metrics_url: "http://127.0.0.1:8188/system_stats"
+    stats_endpoint: "/system_stats"
+    queue_endpoint: "/queue"
+    history_endpoint: "/history?max_items=1"
+    enabled: true
 
 hermes:
   # "auto" résout automatiquement le profil le plus récemment actif (ou env HERMES_PROFILE)

@@ -587,6 +587,11 @@ class AmdSysfsProbe:
                 ai_runtime_remaining = "AC"
                 idle_runtime_remaining = "AC"
 
+        gpu_vram_gtt_used = vram_used_gb + gtt_used_gb
+        gpu_vram_gtt_total = vram_total_gb + gtt_total_gb
+        gpu_vram_gtt_free = max(0.0, gpu_vram_gtt_total - gpu_vram_gtt_used)
+        gpu_vram_gtt_pct = round((gpu_vram_gtt_used / max(0.1, gpu_vram_gtt_total)) * 100) if gpu_vram_gtt_total > 0 else 0
+
         return {
             "offload_gpu_pct": 100 if (vram_used_gb > 0.2 or gpu_busy_pct > 0) else 0,
             "vram_used_gb": round(vram_used_gb, 1),
@@ -597,6 +602,10 @@ class AmdSysfsProbe:
             "gtt_total_gb": round(gtt_total_gb, 1),
             "gtt_pct": gtt_pct,
             "gtt_free_gb": round(gtt_free_gb, 1),
+            "gpu_vram_gtt_used_gb": round(gpu_vram_gtt_used, 1),
+            "gpu_vram_gtt_total_gb": round(gpu_vram_gtt_total, 1),
+            "gpu_vram_gtt_free_gb": round(gpu_vram_gtt_free, 1),
+            "gpu_vram_gtt_pct": gpu_vram_gtt_pct,
             "gpu_busy_pct": gpu_busy_pct,
             "gpu_clock_mhz": gpu_clock_mhz,
             "cpu_busy_pct": cpu_busy_pct,

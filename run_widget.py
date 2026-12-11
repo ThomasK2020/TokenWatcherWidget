@@ -47,7 +47,7 @@ class TokenWatcherRunnerApp(Gtk.Application):
         self.preprod = preprod
 
     def do_activate(self) -> None:
-        title = "TokenWatcher Cockpit V4.3.0 [PREPROD]" if self.preprod else "TokenWatcher Cockpit V4.3.0"
+        title = "TokenWatcher Cockpit V5.0.0 [PREPROD]" if self.preprod else "TokenWatcher Cockpit V5.0.0"
         win = Gtk.ApplicationWindow(application=self, title=title)
         win.set_default_size(980, 960)
 
@@ -65,7 +65,7 @@ class TokenWatcherRunnerApp(Gtk.Application):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="TokenWatcher GTK4 Cockpit Runner V4.3.0")
+    parser = argparse.ArgumentParser(description="TokenWatcher GTK4 Cockpit Runner V5.0.0")
     parser.add_argument(
         "--preprod",
         action="store_true",

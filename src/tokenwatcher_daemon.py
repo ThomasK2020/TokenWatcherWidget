@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Démon Principal TokenWatcher V4.3.0.
+Démon Principal TokenWatcher V5.0.0.
 Orchestre les 3 sondes (AmdSysfsProbe, EnginesHttpProbe, SqliteTelemetryReader)
 à un intervalle de 1.0s et écrit atomiquement l'état dans /tmp/tokenwatcher_widget_state.json.
 """
@@ -24,10 +24,25 @@ DEFAULT_PORTS_CONFIG: Dict[str, Any] = {
     "services": {
         "proxy": {"host": "127.0.0.1", "port": 13306, "unit": "lemonade-opencode-proxy.service"},
         "vulkan": {"host": "127.0.0.1", "port": 8001, "slots_endpoint": "/slots", "metrics_endpoint": "/metrics"},
-        "lemonade_admin": {"host": "127.0.0.1", "port": 13305, "health_endpoint": "/api/v1/health"},
+        "lemonade_admin": {
+            "host": "127.0.0.1",
+            "port": 13305,
+            "health_endpoint": "/api/v1/health",
+            "models_endpoint": "/api/v1/models",
+            "metrics_endpoint": "/metrics",
+        },
         "vllm_rocm": {"host": "127.0.0.1", "port": 8000, "metrics_endpoint": "/metrics", "models_endpoint": "/v1/models"},
         "open_webui": {"host": "127.0.0.1", "port": 8080},
         "ollama": {"host": "127.0.0.1", "port": 11434, "ps_endpoint": "/api/ps"},
+        "comfyui": {
+            "host": "127.0.0.1",
+            "port": 8188,
+            "metrics_url": "http://127.0.0.1:8188/system_stats",
+            "stats_endpoint": "/system_stats",
+            "queue_endpoint": "/queue",
+            "history_endpoint": "/history?max_items=1",
+            "enabled": True,
+        },
     },
     "hermes": {
         "active_profile": "auto",
@@ -74,6 +89,9 @@ class TokenWatcherDaemon:
         self._eff_ema: Optional[float] = None
         self._peak_efficiency: float = 0.0
         self._history_efficiency: List[float] = []
+        self._multimodal_meter: Dict[str, Dict[str, Any]] = {}
+        self._last_vk_active_ts: float = 0.0
+        self._last_vllm_active_ts: float = 0.0
 
     def load_ports_config(self) -> Dict[str, Any]:
         """Charger config/tokenwatcher.yaml (avec repli rétrocompatible sur config/ports.yaml)."""
@@ -129,38 +147,101 @@ class TokenWatcherDaemon:
         return merged
 
     async def collect_once(self) -> Dict[str, Any]:
-        """Fusionner les données des 3 sondes dans le schéma JSON V4.3.0."""
+        """Fusionner les données des 3 sondes dans le schéma JSON V5.0.0."""
         if not self._full_config or self.engines_probe is None:
             self.load_ports_config()
 
         assert self.engines_probe is not None
 
-        sysfs_raw, sqlite_data, vulkan_data, vllm_data, ollama_instances = await asyncio.gather(
+        sysfs_raw, sqlite_data, vulkan_data, vllm_data, ollama_instances, comfy_instances = await asyncio.gather(
             asyncio.to_thread(self.sysfs_probe.read_metrics),
             asyncio.to_thread(self.sqlite_reader.read_active_topology_and_tokens),
             self.engines_probe.poll_vulkan_slots(),
             self.engines_probe.poll_vllm_metrics(),
             self.engines_probe.poll_ollama_models(),
+            self.engines_probe.poll_comfyui(),
         )
 
         meta = sysfs_raw.pop("_meta", {})
         services = self._full_config["services"]
+        now_ts = time.time()
 
-        # Arbitrage topologie avec état live des moteurs HTTP
+        vk_online = bool(vulkan_data.get("online", False))
+        vk_is_running = bool(
+            vk_online
+            and (
+                int(vulkan_data.get("slots_active", 0)) > 0
+                or "RUN" in str(vulkan_data.get("status_label", ""))
+            )
+        )
+        rc_online = bool(vllm_data.get("online", False))
+        rc_running_reqs = int(vllm_data.get("running_reqs", 0)) if rc_online else 0
+        rc_is_running = bool(rc_online and rc_running_reqs > 0)
+
+        if vk_is_running:
+            self._last_vk_active_ts = now_ts
+        if rc_is_running:
+            self._last_vllm_active_ts = now_ts
+
+        # Attribution dynamique du client sur vLLM (:8000) : Hermes Agent / OpenCode / OpenWebUI / API Direct
+        vllm_client = self._resolve_vllm_client(
+            sqlite_data=sqlite_data,
+            vllm_data=vllm_data,
+            vk_online=vk_online,
+            services=services,
+        )
+        vllm_data["client_name"] = vllm_client["client_name"]
+        vllm_data["client_port"] = vllm_client["client_port"]
+
+        # Arbitrage topologie & machine à 3 états de session_hero (vulkan | rocm | hybrid)
         active_topology = int(sqlite_data.get("active_topology", 1))
-        if vllm_data.get("online") and int(vllm_data.get("running_reqs", 0)) > 0:
+        if rc_is_running and not vk_is_running:
             active_topology = 3
-        elif vulkan_data.get("online") and active_topology == 4:
-            # Si Vulkan local est actif et une session récente existe
+        elif vk_online and active_topology == 4:
             oc_ts = sqlite_data.get("opencode", {}).get("latest_ts", 0.0)
             hm_ts = sqlite_data.get("hermes", {}).get("latest_ts", 0.0)
             if oc_ts > 0 and hm_ts > 0 and abs(hm_ts - oc_ts) < 900:
                 active_topology = 1
 
-        is_rocm = active_topology == 3 and vllm_data.get("online")
-        tg_speed = float(vllm_data["speed_tps"] if is_rocm else vulkan_data.get("speed_tps", 0.0))
-        pp_speed = int(vulkan_data.get("speed_pp_tps", 0))
-        ttft_sec = float(vllm_data["avg_ttft_sec"] if is_rocm else vulkan_data.get("ttft_sec", 0.0))
+        vk_recent_ts = max(self._last_vk_active_ts, float(vllm_client["vk_sql_ts"]))
+        rc_recent_ts = max(self._last_vllm_active_ts, float(vllm_client["rc_sql_ts"]))
+
+        if vk_is_running and rc_is_running:
+            local_backend = "hybrid"
+        elif rc_is_running:
+            local_backend = "rocm"
+        elif vk_is_running:
+            local_backend = "vulkan"
+        elif rc_online and not vk_online:
+            local_backend = "rocm"
+        elif vk_online and not rc_online:
+            local_backend = "vulkan"
+        elif vk_online and rc_online:
+            # Double ONLINE · IDLE : arbitrage par l'activité la plus récente (SQLite + dernier RUN démon)
+            local_backend = "rocm" if (rc_recent_ts > vk_recent_ts and rc_recent_ts > 0) else "vulkan"
+        else:
+            local_backend = "rocm" if (active_topology == 3 and rc_online) else "vulkan"
+
+        is_rocm = local_backend == "rocm"
+        is_hybrid = local_backend == "hybrid"
+        if is_hybrid:
+            tg_speed = round(
+                float(vulkan_data.get("speed_tps", 0.0)) + float(vllm_data.get("speed_tps", 0.0)),
+                1,
+            )
+            pp_speed = int(vulkan_data.get("speed_pp_tps", 0))
+            ttft_candidates = [
+                x for x in (float(vulkan_data.get("ttft_sec", 0.0)), float(vllm_data.get("avg_ttft_sec", 0.0))) if x > 0
+            ]
+            ttft_sec = round(min(ttft_candidates), 2) if ttft_candidates else 0.0
+        elif is_rocm:
+            tg_speed = float(vllm_data.get("speed_tps", 0.0))
+            pp_speed = 0
+            ttft_sec = float(vllm_data.get("avg_ttft_sec", 0.0))
+        else:
+            tg_speed = float(vulkan_data.get("speed_tps", 0.0))
+            pp_speed = int(vulkan_data.get("speed_pp_tps", 0))
+            ttft_sec = float(vulkan_data.get("ttft_sec", 0.0))
 
         # Efficacité énergétique réelle tok/J (latch en fenêtre active pour éviter le biais IDLE)
         gfx_w = float(sysfs_raw.get("gfx_power_w", 0.0))
@@ -168,26 +249,20 @@ class TokenWatcherDaemon:
         eur_per_kwh = float(eff_cfg.get("electricity_eur_per_kwh", 0.20))
         discrete_ref = float(eff_cfg.get("discrete_ref_tok_per_j", 0.28))
 
-        is_generating = bool(
-            (is_rocm and int(vllm_data.get("running_reqs", 0)) > 0)
-            or (
-                not is_rocm
-                and (
-                    int(vulkan_data.get("slots_active", 0)) > 0
-                    or "RUN" in str(vulkan_data.get("status_label", ""))
-                )
-            )
-        )
+        is_generating = bool(vk_is_running or rc_is_running)
         any_local_generating = bool(
             is_generating
-            or int(vllm_data.get("running_reqs", 0)) > 0
-            or int(vulkan_data.get("slots_active", 0)) > 0
-            or "RUN" in str(vulkan_data.get("status_label", ""))
+            or any(bool(x.get("is_busy")) for x in (vulkan_data.get("extra_lemonade") or []))
+            or any(bool(x.get("is_busy")) for x in (ollama_instances or []))
+            or any(bool(x.get("is_busy")) for x in (comfy_instances or []))
         )
         self.sysfs_probe.finalize_power_baseline(sysfs_raw, engines_active=any_local_generating)
-        eff_model_hint = str(
-            (vllm_data.get("model") if is_rocm else vulkan_data.get("model")) or ""
-        )
+        if is_hybrid:
+            eff_model_hint = f"{vulkan_data.get('model') or 'Llama'} + {vllm_data.get('model') or 'vLLM'}"
+        else:
+            eff_model_hint = str(
+                (vllm_data.get("model") if is_rocm else vulkan_data.get("model")) or ""
+            )
 
         if is_generating and gfx_w > 0 and tg_speed > 0:
             inst_eff = tg_speed / gfx_w
@@ -266,10 +341,42 @@ class TokenWatcherDaemon:
         mem_avail_ram = float(meta.get("mem_available_gb", 0.0))
 
         apu_total_gb = round(vram_total + mem_total_ram, 1) or 64.0
-        rocm_gb = float(vllm_data.get("gtt_pool_gb", 0.0)) if vllm_data.get("online") else 0.0
+        vllm_rocm_gb = float(vllm_data.get("gtt_pool_gb", 0.0)) if vllm_data.get("online") else 0.0
 
-        extra_instances = list(vulkan_data.get("extra_lemonade") or []) + list(ollama_instances or [])
-        sysfs_gpu_pool_gb = max(0.0, (vram_used + gtt_used) - rocm_gb)
+        extra_instances = (
+            list(vulkan_data.get("extra_lemonade") or [])
+            + list(ollama_instances or [])
+            + list(comfy_instances or [])
+        )
+
+        def _is_rocm_extra(inst_item: Dict[str, Any]) -> bool:
+            fam = str(inst_item.get("backend_family") or "").strip().lower()
+            rec = str(inst_item.get("recipe") or "").strip().lower()
+            dev = str(inst_item.get("device") or "").strip().lower()
+            eng = str(inst_item.get("engine") or "").strip().upper()
+            return (
+                fam in ("rocm", "hip")
+                or rec in ("rocm", "hip")
+                or "rocm" in dev
+                or (eng == "COMFYUI" and fam != "cpu")
+            )
+
+        # Allocations déjà mesurées via fdinfo / ollama_ps (hors estimations catalogue) à soustraire du pool sysfs
+        known_extra_rocm_gb = sum(
+            float(x.get("uma_alloc_gb") or 0.0)
+            for x in extra_instances
+            if x.get("online", True) and x.get("uma_source") != "catalog_est" and _is_rocm_extra(x)
+        )
+        known_extra_other_gb = sum(
+            float(x.get("uma_alloc_gb") or 0.0)
+            for x in extra_instances
+            if x.get("online", True) and x.get("uma_source") != "catalog_est" and not _is_rocm_extra(x)
+        )
+        known_primary_gb = float(vulkan_data["uma_alloc_gb"]) if vulkan_data.get("uma_alloc_gb") is not None else 0.0
+        sysfs_gpu_pool_gb = max(
+            0.0,
+            (vram_used + gtt_used) - vllm_rocm_gb - known_extra_rocm_gb - known_extra_other_gb,
+        )
         lem_est_extras = [
             x for x in extra_instances
             if x.get("online", True)
@@ -279,55 +386,92 @@ class TokenWatcherDaemon:
         ]
 
         if vulkan_data.get("uma_alloc_gb") is not None:
-            vulkan_gb = float(vulkan_data["uma_alloc_gb"])
+            vulkan_card_gb = known_primary_gb
+            rem_est_pool = max(0.0, sysfs_gpu_pool_gb - vulkan_card_gb)
+            if lem_est_extras and rem_est_pool > 0.0:
+                tot_w = sum(float(x.get("est_size_gb") or 0.0) for x in lem_est_extras) or 1.0
+                for ex in lem_est_extras:
+                    ex["uma_alloc_gb"] = round(rem_est_pool * (float(ex.get("est_size_gb") or 0.0) / tot_w), 1)
+                    ex["uma_estimated"] = True
         elif vulkan_data.get("online") and lem_est_extras and sysfs_gpu_pool_gb > 0.0:
             prim_w = float(vulkan_data.get("primary_est_size_gb") or 0.0) or 1.0
             tot_w = prim_w + sum(float(x.get("est_size_gb") or 0.0) for x in lem_est_extras)
-            vulkan_gb = round(sysfs_gpu_pool_gb * (prim_w / tot_w), 1)
+            vulkan_card_gb = round(sysfs_gpu_pool_gb * (prim_w / tot_w), 1)
             for ex in lem_est_extras:
                 ex["uma_alloc_gb"] = round(sysfs_gpu_pool_gb * (float(ex.get("est_size_gb") or 0.0) / tot_w), 1)
                 ex["uma_estimated"] = True
         elif not vulkan_data.get("online") and lem_est_extras and sysfs_gpu_pool_gb > 0.0:
-            vulkan_gb = 0.0
+            vulkan_card_gb = 0.0
             tot_w = sum(float(x.get("est_size_gb") or 0.0) for x in lem_est_extras)
             for ex in lem_est_extras:
                 ex["uma_alloc_gb"] = round(sysfs_gpu_pool_gb * (float(ex.get("est_size_gb") or 0.0) / tot_w), 1)
                 ex["uma_estimated"] = True
         elif vulkan_data.get("online"):
-            vulkan_gb = round(sysfs_gpu_pool_gb, 1)
+            vulkan_card_gb = round(sysfs_gpu_pool_gb, 1)
         else:
-            vulkan_gb = 0.0
+            vulkan_card_gb = 0.0
 
-        extra_gb = round(sum(float(x.get("uma_alloc_gb") or 0.0) for x in extra_instances), 1)
+        primary_is_rocm = str(vulkan_data.get("llamacpp_backend") or "vulkan").lower() == "rocm"
+        llamacpp_rocm_gb = vulkan_card_gb if primary_is_rocm else 0.0
+        primary_vulkan_only_gb = 0.0 if primary_is_rocm else vulkan_card_gb
+
+        extra_rocm_gb = round(
+            sum(float(x.get("uma_alloc_gb") or 0.0) for x in extra_instances if x.get("online", True) and _is_rocm_extra(x)),
+            1,
+        )
+        extra_other_gb = round(
+            sum(float(x.get("uma_alloc_gb") or 0.0) for x in extra_instances if x.get("online", True) and not _is_rocm_extra(x)),
+            1,
+        )
+        # Dissociation stricte Donut UMA (tous moteurs Vulkan vs tous moteurs ROCm, zéro double comptage)
+        donut_vulkan_gb = round(primary_vulkan_only_gb + extra_other_gb, 1)
+        donut_rocm_gb = round(vllm_rocm_gb + llamacpp_rocm_gb + extra_rocm_gb, 1)
+
+        mm_active_w = (
+            gfx_w
+            if gfx_w > 0
+            else max(
+                0.0,
+                float(sysfs_raw.get("net_ai_power_w") or sysfs_raw.get("apu_power_w") or 0.0),
+            )
+        )
+        multimodal_apis = self._update_multimodal_metering(
+            extra_instances=extra_instances,
+            active_w=mm_active_w,
+            eur_per_kwh=eur_per_kwh,
+        )
         os_used_ram = max(0.0, mem_total_ram - mem_avail_ram)
+        total_ai_gb = round(donut_vulkan_gb + donut_rocm_gb, 1)
         # Isoler la part OS pure hors allocation IA déjà comptabilisée en GTT
-        os_gb = round(max(0.0, os_used_ram - max(0.0, vulkan_gb + rocm_gb + extra_gb - vram_used)), 1)
-        total_ai_gb = round(vulkan_gb + rocm_gb + extra_gb, 1)
+        os_gb = round(max(0.0, os_used_ram - max(0.0, total_ai_gb - vram_used)), 1)
         free_gb = round(max(0.0, apu_total_gb - total_ai_gb - os_gb), 1)
 
         def pct_of_apu(val: float) -> float:
             return round((val / apu_total_gb) * 100.0, 1) if apu_total_gb > 0 else 0.0
 
-        vulkan_pct = pct_of_apu(vulkan_gb)
-        rocm_pct = pct_of_apu(rocm_gb)
+        vulkan_pct = pct_of_apu(donut_vulkan_gb)
+        rocm_pct = pct_of_apu(donut_rocm_gb)
+        vllm_card_pct = pct_of_apu(vllm_rocm_gb)
+        vulkan_card_pct = pct_of_apu(vulkan_card_gb)
         os_pct = pct_of_apu(os_gb)
         free_pct = pct_of_apu(free_gb)
         total_ai_pct = pct_of_apu(total_ai_gb)
 
-        # Répartition physique VRAM + GTT par moteur (depuis /proc/<pid>/fdinfo avec fallback agrégat)
-        vulkan_tot_r = round(vulkan_gb, 1)
-        rocm_tot_r = round(rocm_gb, 1)
+        # Répartition physique VRAM + GTT par carte moteur principale (#card-vulkan & #card-rocm)
+        vulkan_tot_r = round(vulkan_card_gb, 1)
+        rocm_tot_r = round(vllm_rocm_gb, 1)
+        extra_tot_r = round(extra_rocm_gb + extra_other_gb, 1)
 
         if vulkan_tot_r <= 0.0 or not vulkan_data.get("online"):
             vk_vram_gb, vk_gtt_gb = 0.0, 0.0
         elif vulkan_data.get("vram_gb") is not None and vulkan_data.get("gtt_gb") is not None:
             vk_vram_gb = min(vulkan_tot_r, round(float(vulkan_data["vram_gb"]), 1))
             vk_gtt_gb = round(max(0.0, vulkan_tot_r - vk_vram_gb), 1)
-        elif rocm_tot_r <= 0.0 and extra_gb <= 0.0:
+        elif rocm_tot_r <= 0.0 and extra_tot_r <= 0.0:
             vk_vram_gb = min(vulkan_tot_r, round(vram_used, 1))
             vk_gtt_gb = round(max(0.0, vulkan_tot_r - vk_vram_gb), 1)
         else:
-            share = vulkan_tot_r / max(0.1, vulkan_tot_r + rocm_tot_r + extra_gb)
+            share = vulkan_tot_r / max(0.1, vulkan_tot_r + rocm_tot_r + extra_tot_r)
             vk_vram_gb = min(vulkan_tot_r, round(vram_used * share, 1))
             vk_gtt_gb = round(max(0.0, vulkan_tot_r - vk_vram_gb), 1)
 
@@ -336,7 +480,7 @@ class TokenWatcherDaemon:
         elif vllm_data.get("vram_gb") is not None and vllm_data.get("gtt_gb") is not None:
             rc_vram_gb = min(rocm_tot_r, round(float(vllm_data["vram_gb"]), 1))
             rc_gtt_gb = round(max(0.0, rocm_tot_r - rc_vram_gb), 1)
-        elif vulkan_tot_r <= 0.0:
+        elif vulkan_tot_r <= 0.0 and extra_tot_r <= 0.0:
             rc_vram_gb = min(rocm_tot_r, round(vram_used, 1))
             rc_gtt_gb = round(max(0.0, rocm_tot_r - rc_vram_gb), 1)
         else:
@@ -348,6 +492,7 @@ class TokenWatcherDaemon:
         vulkan_card = {
             "online": bool(vulkan_data.get("online", False)),
             "badge": vulkan_data["badge"],
+            "llamacpp_backend": vulkan_data.get("llamacpp_backend", "vulkan"),
             "model": vulkan_data["model"],
             "host": vulkan_data["host"],
             "port": vulkan_data["port"],
@@ -357,7 +502,7 @@ class TokenWatcherDaemon:
             "slots_total": int(vulkan_data.get("slots_total", 0)),
             "speed_tps": vulkan_data["speed_tps"],
             "uma_alloc_gb": vulkan_tot_r,
-            "uma_alloc_pct": vulkan_pct,
+            "uma_alloc_pct": vulkan_card_pct,
             "vram_gb": vk_vram_gb,
             "gtt_gb": vk_gtt_gb,
             "kv_alloc_gb": vulkan_data["kv_alloc_gb"],
@@ -382,7 +527,7 @@ class TokenWatcherDaemon:
             "waiting_reqs": vllm_data["waiting_reqs"],
             "speed_tps": vllm_data["speed_tps"],
             "gtt_pool_gb": rocm_tot_r,
-            "gtt_pool_pct": rocm_pct,
+            "gtt_pool_pct": vllm_card_pct,
             "vram_gb": rc_vram_gb,
             "gtt_gb": rc_gtt_gb,
             "gtt_active_gb": vllm_data["gtt_active_gb"],
@@ -390,10 +535,12 @@ class TokenWatcherDaemon:
             "prefix_cache_hit_pct": vllm_data["prefix_cache_hit_pct"],
             "preemptions": vllm_data["preemptions"],
             "avg_ttft_sec": vllm_data["avg_ttft_sec"],
-            "flags": [*vllm_data["flags"], meta.get("gfx_arch", "gfx1151")],
+            "flags": list(dict.fromkeys([*(vllm_data.get("flags") or []), meta.get("gfx_arch", "gfx1151")])),
             "client_name": vllm_data["client_name"],
             "client_port": vllm_data["client_port"],
-            "vllm_requests": vllm_data["vllm_requests"] or (ow_reqs if vllm_data["online"] else []),
+            "client_key": vllm_client["client_key"],
+            "client_session": vllm_client["session"],
+            "vllm_requests": vllm_data["vllm_requests"] or (ow_reqs if vllm_data["online"] and vllm_client["client_key"] == "webui" else []),
         }
 
         # Context DNA & Session Hero : STRICTEMENT verrouillés sur le dernier / actif LLM LOCAL
@@ -402,36 +549,106 @@ class TokenWatcherDaemon:
         hm_sess = sqlite_data.get("hermes", {}).get("latest_session") or {}
         hm_local_sess = sqlite_data.get("hermes", {}).get("latest_local_session") or {}
         local_windows = sqlite_data.get("local_time_windows") or {"SESSION": 0, "1H": 0, "24H": 0, "7J": 0, "TOTAL": 0}
+        oc_ts_val = float(oc_sess.get("updated_at") or 0.0)
+        hm_loc_ts_val = float(hm_local_sess.get("updated_at") or 0.0)
+        vk_local_sess = hm_local_sess if (hm_loc_ts_val > oc_ts_val and hm_local_sess) else oc_sess
+        rc_local_sess = vllm_client.get("session") or {}
 
-        if is_rocm:
-            local_backend = "rocm"
-            local_port = int(rocm_card["port"])
-            local_status = f"BATCH ({vllm_data.get('running_reqs', 0)} req)"
-            first_req = ow_reqs[0] if ow_reqs else {}
-            active_title = first_req.get("prompt") or "Session vLLM ROCm / OpenWebUI"
-            workspace_dir = str(Path(__file__).resolve().parent.parent)
-            tools_cnt = int(vllm_data.get("running_reqs", 0))
-            agent_label = "vLLM BATCH"
-            active_model = vllm_data.get("model", "vLLM Model")
-            active_quant = "(ROCm 7.x · PagedAttention)"
-            tokens_session = local_windows.get("SESSION", 0) or int(vulkan_data.get("local_served_tokens", 0))
-            prompt_tot = 0
-            out_tok = 0
-            rsn_tok = 0
-            kv_cached = 0
-            ctx_used = 0
-            ctx_max = 65536
-            ctx_pct = int(vllm_data.get("paged_cache_pct", 0))
-            ctx_free = ctx_max
-            ttft_source = "live"
-            hero_flags = rocm_card.get("flags", [])
-        else:
-            local_backend = "vulkan"
+        if is_hybrid:
             local_port = int(vulkan_card["port"])
+            secondary_port = int(rocm_card["port"])
+            hero_badge = "[DUAL RUN]"
+            local_status = f"DUAL RUN ({max(1, int(vulkan_data.get('slots_active', 1)))} slot + {rc_running_reqs} req)"
+            active_title = (
+                rc_local_sess.get("title")
+                or vk_local_sess.get("title")
+                or "Exécution Parallèle Vulkan + ROCm"
+            )
+            workspace_dir = (
+                vk_local_sess.get("directory")
+                or vk_local_sess.get("cwd")
+                or rc_local_sess.get("directory")
+                or rc_local_sess.get("cwd")
+                or str(Path(__file__).resolve().parent.parent)
+            )
+            tools_cnt = int(vk_local_sess.get("tool_calls", 0)) + int(rc_local_sess.get("tool_calls", 0))
+            agent_label = "DUAL ENGINE"
+            active_model = f"{vulkan_data.get('model') or 'Llama'} + {vllm_data.get('model') or 'vLLM'}"
+            active_quant = f"(Vulkan :{vulkan_card['port']} + ROCm :{rocm_card['port']} · {local_status})"
+            combined_served = int(vulkan_data.get("local_served_tokens", 0)) + int(vllm_data.get("local_served_tokens", 0))
+            tokens_session = max(int(local_windows.get("SESSION", 0)), combined_served)
+            prompt_tot = int(vk_local_sess.get("tokens_in", 0) or vulkan_data.get("local_prompt_tokens", 0)) + int(
+                rc_local_sess.get("tokens_in", 0) or vllm_data.get("local_prompt_tokens", 0)
+            )
+            out_tok = int(vk_local_sess.get("tokens_out", 0) or vulkan_data.get("local_generated_tokens", 0)) + int(
+                rc_local_sess.get("tokens_out", 0) or vllm_data.get("local_generated_tokens", 0)
+            )
+            rsn_tok = int(vk_local_sess.get("tokens_rsn", 0)) + int(rc_local_sess.get("tokens_rsn", 0))
+            kv_cached = int(vk_local_sess.get("tokens_cache_read", 0) or vulkan_data.get("kv_cached_tokens", 0))
+            ctx_used = int(vulkan_data.get("kv_used_tokens", 0))
+            ctx_max = int(vulkan_data.get("kv_max_tokens", 65536))
+            ctx_pct = max(int(vulkan_data.get("kv_pct", 0)), int(vllm_data.get("paged_cache_pct", 0)))
+            ctx_free = max(0, ctx_max - ctx_used)
+            ttft_source = "live"
+            vk_badges_raw = vulkan_data.get("tuning_badges")
+            vk_badges: List[str] = [str(x) for x in vk_badges_raw] if isinstance(vk_badges_raw, list) else []
+            rc_flags_raw = rocm_card.get("flags")
+            rc_flags_list: List[str] = [str(x) for x in rc_flags_raw] if isinstance(rc_flags_raw, list) else []
+            hero_flags = list(dict.fromkeys([*vk_badges, *rc_flags_list]))[:8]
+            hero_model_cfg = vulkan_data.get("model_config") or vllm_data.get("model_config")
+        elif is_rocm:
+            local_port = int(rocm_card["port"])
+            secondary_port = int(vulkan_card["port"])
+            hero_badge = "[ROCm 7.x]"
+            local_status = (
+                f"BATCH ({rc_running_reqs} req)"
+                if rc_is_running
+                else ("ONLINE · IDLE" if rc_online else "OFFLINE")
+            )
+            first_req = ow_reqs[0] if (ow_reqs and vllm_client["client_key"] == "webui") else {}
+            active_title = (
+                rc_local_sess.get("title")
+                or first_req.get("prompt")
+                or f"Session vLLM ROCm · {vllm_client['client_name']}"
+            )
+            workspace_dir = (
+                rc_local_sess.get("directory")
+                or rc_local_sess.get("cwd")
+                or str(Path(__file__).resolve().parent.parent)
+            )
+            tools_cnt = int(rc_local_sess.get("tool_calls", 0)) or rc_running_reqs
+            agent_label = str(rc_local_sess.get("agent") or "vLLM SERVER").upper()
+            active_model = vllm_data.get("model", "vLLM Model")
+            ctx_max = int(vllm_data.get("ctx_max_tokens") or 32768)
+            ctx_pct = int(vllm_data.get("paged_cache_pct", 0))
+            ctx_used = int(round((ctx_pct / 100.0) * ctx_max))
+            ctx_free = max(0, ctx_max - ctx_used)
+            q_vllm = (vllm_data.get("model_config") or {}).get("quant") or "ROCm 7.x"
+            active_quant = f"({q_vllm} · {ctx_max:,} ctx · {local_status})".replace(",", " ")
+            vllm_served = int(vllm_data.get("local_served_tokens", 0))
+            tokens_session = (
+                int(rc_local_sess.get("tokens_total", 0))
+                or vllm_served
+                or int(local_windows.get("SESSION", 0))
+            )
+            prompt_tot = int(rc_local_sess.get("tokens_in", 0) or vllm_data.get("local_prompt_tokens", 0))
+            out_tok = int(rc_local_sess.get("tokens_out", 0) or vllm_data.get("local_generated_tokens", 0))
+            rsn_tok = int(rc_local_sess.get("tokens_rsn", 0))
+            apc_pct = float(vllm_data.get("prefix_cache_hit_pct", 0.0))
+            kv_cached = int(rc_local_sess.get("tokens_cache_read", 0)) or (
+                int(round(prompt_tot * (apc_pct / max(1.0, 100.0 - apc_pct))))
+                if (prompt_tot > 0 and 0.0 < apc_pct < 100.0)
+                else 0
+            )
+            ttft_source = "live" if rc_is_running else ("last_run" if ttft_sec > 0 else "idle")
+            hero_flags = rocm_card.get("flags", [])
+            hero_model_cfg = vllm_data.get("model_config")
+        else:
+            local_port = int(vulkan_card["port"])
+            secondary_port = int(rocm_card["port"])
+            hero_badge = str(vulkan_data.get("badge") or "[VULKAN]")
             local_status = str(vulkan_data.get("status_label") or "OFFLINE")
-            oc_ts_val = float(oc_sess.get("updated_at") or 0.0)
-            hm_loc_ts_val = float(hm_local_sess.get("updated_at") or 0.0)
-            local_sess = hm_local_sess if (hm_loc_ts_val > oc_ts_val and hm_local_sess) else oc_sess
+            local_sess = vk_local_sess
 
             active_title = local_sess.get("title") or "Session Locale (Prête)"
             workspace_dir = (
@@ -455,6 +672,7 @@ class TokenWatcherDaemon:
             ctx_free = max(0, ctx_max - ctx_used)
             ttft_source = str(vulkan_data.get("ttft_source") or "idle")
             hero_flags = vulkan_data.get("tuning_badges", [])
+            hero_model_cfg = vulkan_data.get("model_config")
 
         kv_denom = prompt_tot + kv_cached
         kv_hit_pct = round((kv_cached / kv_denom) * 100.0, 1) if kv_denom > 0 else 0.0
@@ -487,7 +705,7 @@ class TokenWatcherDaemon:
             active_topology = int(active_chains[0].get("topo_num") or active_topology)
 
         return {
-            "schema_version": "4.3.0",
+            "schema_version": "5.0.0",
             "timestamp": round(time.time(), 3),
             "active_topology": active_topology,
             "active_chains": active_chains,
@@ -499,13 +717,14 @@ class TokenWatcherDaemon:
                 "webui": int(services["open_webui"]["port"]),
                 "lemonade_admin": int(services["lemonade_admin"]["port"]),
                 "ollama": int(services.get("ollama", {}).get("port", 11434)),
+                "comfyui": int(services.get("comfyui", {}).get("port", 8188)),
             },
             "runtime_config": {
                 "cpu_model": meta.get("cpu_model", "AMD Ryzen AI"),
                 "gpu_model": meta.get("gpu_model", "Radeon GPU"),
                 "gfx_arch": meta.get("gfx_arch", "gfx115x"),
-                "backend": "rocm" if is_rocm else "vulkan",
-                "runtime": "vllm" if is_rocm else "llama",
+                "backend": "hybrid" if is_hybrid else ("rocm" if (is_rocm or primary_is_rocm) else "vulkan"),
+                "runtime": "hybrid" if is_hybrid else ("vllm" if is_rocm else "llama"),
                 "port": int(rocm_card["port"] if is_rocm else vulkan_card["port"]),
                 "provider_name": provider_name,
                 "provider_tier": "API",
@@ -519,7 +738,10 @@ class TokenWatcherDaemon:
             },
             "session_hero": {
                 "local_backend": local_backend,
+                "hero_badge": hero_badge,
                 "local_port": local_port,
+                "secondary_port": secondary_port,
+                "running_reqs": rc_running_reqs,
                 "local_status": local_status,
                 "active_model_title": active_model,
                 "active_model_quant": active_quant,
@@ -533,7 +755,7 @@ class TokenWatcherDaemon:
                 "ttft_source": ttft_source,
                 "ttft_sub": ttft_sub,
                 "tuning_flags": hero_flags,
-                "local_model_config": vllm_data.get("model_config") if is_rocm else vulkan_data.get("model_config"),
+                "local_model_config": hero_model_cfg,
             },
             "context_dna": {
                 "ctx_used": ctx_used,
@@ -552,24 +774,39 @@ class TokenWatcherDaemon:
             },
             "apu_pool_128g": {
                 "total_gb": apu_total_gb,
-                "vulkan_gb": round(vulkan_gb, 1),
+                "vulkan_gb": donut_vulkan_gb,
                 "vulkan_pct": vulkan_pct,
-                "rocm_gb": round(rocm_gb, 1),
+                "vulkan_primary_gb": vulkan_tot_r,
+                "rocm_gb": donut_rocm_gb,
+                "rocm_allocated_gb": donut_rocm_gb,
                 "rocm_pct": rocm_pct,
+                "vllm_rocm_gb": rocm_tot_r,
+                "vllm_rocm_pct": vllm_card_pct,
                 "os_gb": round(os_gb, 1),
                 "os_pct": os_pct,
                 "free_gb": round(free_gb, 1),
                 "free_pct": free_pct,
                 "total_ai_gb": round(total_ai_gb, 1),
                 "total_ai_pct": total_ai_pct,
-                "local_generated_tokens": vulkan_data.get("local_generated_tokens", 0),
-                "local_served_tokens": vulkan_data.get("local_served_tokens", 0),
+                "gpu_vram_gtt_used_gb": sysfs_raw.get("gpu_vram_gtt_used_gb", round(vram_used + gtt_used, 2)),
+                "gpu_vram_gtt_total_gb": sysfs_raw.get(
+                    "gpu_vram_gtt_total_gb",
+                    round(vram_total + float(sysfs_raw.get("gtt_total_gb", 0.0)), 2),
+                ),
+                "gpu_vram_gtt_free_gb": sysfs_raw.get("gpu_vram_gtt_free_gb", 0.0),
+                "gpu_vram_gtt_pct": sysfs_raw.get("gpu_vram_gtt_pct", 0),
+                "local_generated_tokens": int(vulkan_data.get("local_generated_tokens", 0))
+                + int(vllm_data.get("local_generated_tokens", 0)),
+                "local_served_tokens": int(vulkan_data.get("local_served_tokens", 0))
+                + int(vllm_data.get("local_served_tokens", 0)),
             },
             "inference_engines": {
                 "vulkan": vulkan_card,
                 "rocm": rocm_card,
                 "extra_instances": extra_instances,
+                "multimodal_apis": multimodal_apis,
             },
+            "multimodal_apis": multimodal_apis,
             "hardware_amd": sysfs_raw,
             "cloud_quotas": sqlite_data["cloud_quotas"],
             "local_sessions": sqlite_data.get("local_sessions") or [],
@@ -578,6 +815,216 @@ class TokenWatcherDaemon:
             "time_windows": sqlite_data["time_windows"],
             "local_time_windows": local_windows,
         }
+
+    def _update_multimodal_metering(
+        self,
+        extra_instances: List[Dict[str, Any]],
+        active_w: float,
+        eur_per_kwh: float,
+    ) -> List[Dict[str, Any]]:
+        """
+        Chronométrage sur front is_busy, intégration énergétique (J/req · €) et
+        fenêtres glissantes (Session / 1H) pour les moteurs multimodaux & API spécialisées.
+        """
+        now = time.time()
+        mono_now = time.monotonic()
+        cutoff_1h = now - 3600.0
+        seen_keys: set[str] = set()
+        multimodal_list: List[Dict[str, Any]] = []
+
+        for inst in extra_instances:
+            m_type = str(inst.get("model_type") or "").strip().lower()
+            m_recipe = str(inst.get("recipe") or "").strip().lower()
+            if "is_llm" in inst:
+                is_llm = bool(inst["is_llm"])
+            else:
+                is_llm = m_type in ("llm", "vlm", "chat", "") and m_recipe in (
+                    "llamacpp",
+                    "vllm",
+                    "ollama",
+                    "",
+                )
+            inst["is_llm"] = is_llm
+
+            model_id = str(inst.get("model") or "").strip()
+            eng_upper = str(inst.get("engine") or "LOCAL").strip().upper()
+            custom_key = str(inst.get("meter_key") or "").strip()
+            if custom_key:
+                key = custom_key
+            elif eng_upper == "COMFYUI":
+                key = f"COMFYUI:{inst.get('port', 8188)}"
+            elif model_id:
+                key = f"{eng_upper}::{m_recipe}::{model_id}"
+            else:
+                key = f"{eng_upper}::{m_recipe}::port-{inst.get('port', 0)}"
+            seen_keys.add(key)
+
+            prom_req = int(inst.get("prom_requests_total") or 0)
+            prom_in_tok = int(inst.get("prom_input_tokens_total") or 0)
+            is_busy = bool(inst.get("is_busy", False))
+            proc_up = inst.get("proc_uptime_sec")
+
+            st = self._multimodal_meter.get(key)
+            if st is None:
+                st = {
+                    "is_llm": is_llm,
+                    "prev_prom_req": prom_req,
+                    "prev_prom_in_tok": prom_in_tok,
+                    "direct_extra_reqs": 0,
+                    "pending_direct_ts": None,
+                    "req_events_1h": [],
+                    "in_tok_events_1h": [],
+                    "was_busy": False,
+                    "run_start_mono": None,
+                    "run_prom_req_start": prom_req,
+                    "watt_samples": [],
+                    "last_run_sec": 0.0,
+                    "last_run_joules": 0.0,
+                    "last_run_wh": 0.0,
+                    "last_run_cost_eur": 0.0,
+                    "last_run_avg_w": 0.0,
+                    "last_run_ts": 0.0,
+                    "session_joules": 0.0,
+                    "session_cost_eur": 0.0,
+                    "snapshot": {},
+                }
+                if prom_req > 0 and (proc_up is None or int(proc_up) <= 3600):
+                    st["req_events_1h"].append((now, prom_req))
+                    if prom_in_tok > 0:
+                        st["in_tok_events_1h"].append((now, prom_in_tok))
+                self._multimodal_meter[key] = st
+
+            st["is_llm"] = is_llm
+            delta_req = (
+                (prom_req - st["prev_prom_req"])
+                if prom_req >= st["prev_prom_req"]
+                else prom_req
+            )
+            st["prev_prom_req"] = prom_req
+            if delta_req > 0:
+                st["req_events_1h"].append((now, delta_req))
+                if st["pending_direct_ts"] is not None:
+                    st["pending_direct_ts"] = None
+
+            if st["pending_direct_ts"] is not None and (now - float(st["pending_direct_ts"])) >= 1.8:
+                st["direct_extra_reqs"] += 1
+                st["req_events_1h"].append((float(st["pending_direct_ts"]), 1))
+                st["pending_direct_ts"] = None
+
+            delta_in_tok = (
+                (prom_in_tok - st["prev_prom_in_tok"])
+                if prom_in_tok >= st["prev_prom_in_tok"]
+                else prom_in_tok
+            )
+            st["prev_prom_in_tok"] = prom_in_tok
+            if delta_in_tok > 0:
+                st["in_tok_events_1h"].append((now, delta_in_tok))
+
+            live_run_sec = 0.0
+            live_run_joules = 0.0
+            live_run_cost_eur = 0.0
+            if is_busy:
+                if not st["was_busy"]:
+                    st["was_busy"] = True
+                    st["run_start_mono"] = mono_now
+                    st["run_prom_req_start"] = prom_req
+                    st["watt_samples"] = []
+                if active_w > 0:
+                    st["watt_samples"].append(active_w)
+                start_m = float(st["run_start_mono"]) if st["run_start_mono"] is not None else mono_now
+                live_run_sec = round(max(0.1, mono_now - start_m), 1)
+                avg_w = (
+                    (sum(st["watt_samples"]) / len(st["watt_samples"]))
+                    if st["watt_samples"]
+                    else active_w
+                )
+                live_run_joules = round(max(0.0, avg_w * live_run_sec), 1)
+                live_run_cost_eur = round((live_run_joules / 3_600_000.0) * eur_per_kwh, 6)
+            elif st["was_busy"]:
+                start_m = (
+                    float(st["run_start_mono"])
+                    if st["run_start_mono"] is not None
+                    else (mono_now - 1.0)
+                )
+                dur_s = round(max(0.5, mono_now - start_m), 1)
+                avg_w = (
+                    (sum(st["watt_samples"]) / len(st["watt_samples"]))
+                    if st["watt_samples"]
+                    else active_w
+                )
+                joules = round(max(0.0, avg_w * dur_s), 1)
+                wh = round(joules / 3600.0, 4)
+                cost_eur = round((joules / 3_600_000.0) * eur_per_kwh, 6)
+                st["last_run_sec"] = dur_s
+                st["last_run_joules"] = joules
+                st["last_run_wh"] = wh
+                st["last_run_cost_eur"] = cost_eur
+                st["last_run_avg_w"] = round(avg_w, 1)
+                st["last_run_ts"] = now
+                st["session_joules"] = round(float(st["session_joules"]) + joules, 1)
+                st["session_cost_eur"] = round(float(st["session_cost_eur"]) + cost_eur, 6)
+                st["was_busy"] = False
+                st["run_start_mono"] = None
+                st["watt_samples"] = []
+                if prom_req <= int(st["run_prom_req_start"]) and delta_req == 0:
+                    st["pending_direct_ts"] = now
+
+            st["req_events_1h"] = [(t, c) for (t, c) in st["req_events_1h"] if t >= cutoff_1h]
+            st["in_tok_events_1h"] = [(t, c) for (t, c) in st["in_tok_events_1h"] if t >= cutoff_1h]
+
+            pending_bonus = 1 if st["pending_direct_ts"] is not None else 0
+            req_session = prom_req + int(st["direct_extra_reqs"]) + pending_bonus
+            req_1h = sum(c for _, c in st["req_events_1h"]) + pending_bonus
+            in_tok_session = prom_in_tok
+            in_tok_1h = sum(c for _, c in st["in_tok_events_1h"])
+
+            inst["requests_session"] = req_session
+            inst["requests_1h"] = req_1h
+            inst["input_tokens_session"] = in_tok_session
+            inst["input_tokens_1h"] = in_tok_1h
+            inst["live_run_sec"] = live_run_sec
+            inst["live_run_joules"] = live_run_joules
+            inst["live_run_cost_eur"] = live_run_cost_eur
+            inst["last_run_sec"] = st["last_run_sec"]
+            inst["last_run_joules"] = st["last_run_joules"]
+            inst["last_run_wh"] = st["last_run_wh"]
+            inst["last_run_cost_eur"] = st["last_run_cost_eur"]
+            inst["last_run_avg_w"] = st["last_run_avg_w"]
+            inst["last_run_ts"] = st["last_run_ts"]
+            inst["session_joules"] = st["session_joules"]
+            inst["session_cost_eur"] = st["session_cost_eur"]
+
+            st["snapshot"] = dict(inst)
+            if not is_llm:
+                multimodal_list.append(dict(inst))
+
+        # Conserver dans Option B les moteurs non-LLM ayant servi >= 1 requête en session même après éviction UMA
+        for key, st in self._multimodal_meter.items():
+            if key in seen_keys or st.get("is_llm", True):
+                continue
+            if st.get("was_busy"):
+                st["was_busy"] = False
+                st["run_start_mono"] = None
+                st["watt_samples"] = []
+            st["req_events_1h"] = [(t, c) for (t, c) in st["req_events_1h"] if t >= cutoff_1h]
+            st["in_tok_events_1h"] = [(t, c) for (t, c) in st["in_tok_events_1h"] if t >= cutoff_1h]
+            req_session = int(st["prev_prom_req"]) + int(st["direct_extra_reqs"])
+            if req_session <= 0 or not st.get("snapshot"):
+                continue
+            ev = dict(st["snapshot"])
+            ev["online"] = False
+            ev["is_busy"] = False
+            ev["status"] = "EVICTED"
+            ev["uma_alloc_gb"] = 0.0
+            ev["live_run_sec"] = 0.0
+            ev["live_run_joules"] = 0.0
+            ev["live_run_cost_eur"] = 0.0
+            ev["requests_session"] = req_session
+            ev["requests_1h"] = sum(c for _, c in st["req_events_1h"])
+            ev["input_tokens_1h"] = sum(c for _, c in st["in_tok_events_1h"])
+            multimodal_list.append(ev)
+
+        return multimodal_list
 
     @staticmethod
     def _detect_live_opencode_process() -> tuple[bool, bool]:
@@ -958,11 +1405,17 @@ class TokenWatcherDaemon:
                 }
             )
 
-        # 3. Filière Locale ROCm / vLLM (:8080 -> :8000)
+        # 3. Filière Locale ROCm / vLLM (:8000, client dynamique Hermes / OpenCode / OpenWebUI / API Direct)
         rc_online = bool(rocm_card.get("online", False))
         rc_reqs = int(rocm_card.get("running_reqs") or 0)
-        rc_ow_live = bool(rc_online and ow_age <= 45.0)
-        rc_live = bool(rc_online and (rc_reqs > 0 or rc_ow_live))
+        rc_client_key = str(rocm_card.get("client_key") or "api_direct")
+        raw_rc_sess = rocm_card.get("client_session")
+        rc_client_sess: Dict[str, Any] = raw_rc_sess if isinstance(raw_rc_sess, dict) else {}
+        rc_upd_ts = float(rc_client_sess.get("updated_at") or 0.0)
+        rc_sess_age = (time.time() - rc_upd_ts) if rc_upd_ts > 0.0 else 999999.0
+        rc_ow_live = bool(rc_online and rc_client_key == "webui" and ow_age <= 45.0)
+        rc_cli_live = bool(rc_online and rc_client_key in ("hermes", "opencode") and rc_sess_age <= 45.0)
+        rc_live = bool(rc_online and (rc_reqs > 0 or rc_ow_live or rc_cli_live))
         rc_ready = bool(rc_online and not rc_live)
 
         if rc_live or rc_ready:
@@ -970,6 +1423,65 @@ class TokenWatcherDaemon:
             rc_spd = float(rocm_card.get("speed_tps") or 0.0)
             rc_mod = str(rocm_card.get("model") or "vLLM ROCm")
             vllm_req_cnt = len(rocm_card.get("vllm_requests") or [])
+            if rc_client_key == "hermes":
+                prof_rc = str(rc_client_sess.get("profile") or "default")
+                tools_rc = int(rc_client_sess.get("tool_calls") or 0)
+                rc_head_lbl = f"HERMES ({prof_rc})"
+                rc_head_node: Dict[str, Any] = {
+                    "key": "hermes_rocm",
+                    "icon": "fa-terminal",
+                    "color": "indigo",
+                    "name": "HERMES CLI",
+                    "sub": f"Profil: {prof_rc}",
+                    "sub_i18n": {"key": "pipeline.node.profile_single", "params": {"profiles": prof_rc}},
+                    "meta": f"{tools_rc} tools · Session Locale",
+                    "meta_i18n": {"key": "pipeline.node.session_local", "params": {"tools": tools_rc}},
+                    "status": "ACTIVE" if rc_live else "OPEN",
+                    "live": rc_live,
+                }
+            elif rc_client_key == "opencode":
+                tools_rc = int(rc_client_sess.get("tool_calls") or 0)
+                rc_head_lbl = "OPENCODE CLI"
+                rc_head_node = {
+                    "key": "opencode_rocm",
+                    "icon": "fa-code",
+                    "color": "violet",
+                    "name": "OPENCODE CLI",
+                    "sub": "Session TUI Autonome",
+                    "sub_i18n": {"key": "pipeline.node.tui_direct", "params": {}},
+                    "meta": f"{tools_rc} tools · Direct",
+                    "meta_i18n": {"key": "pipeline.node.tools_direct", "params": {"tools": tools_rc}},
+                    "status": "ACTIVE" if rc_live else "IDLE",
+                    "live": rc_live,
+                }
+            elif rc_client_key == "webui":
+                rc_head_lbl = f"OPENWEBUI :{webui_port}"
+                rc_head_node = {
+                    "key": "webui",
+                    "icon": "fa-globe",
+                    "color": "pink",
+                    "name": f"OPEN WEBUI :{webui_port}",
+                    "sub": "Portail Multi-Utilisateurs",
+                    "sub_i18n": {"key": "pipeline.node.webui_multi", "params": {}},
+                    "meta": f"{vllm_req_cnt} session(s) Web",
+                    "meta_i18n": {"key": "pipeline.node.webui_sessions", "params": {"count": vllm_req_cnt}},
+                    "status": f"{max(1, rc_reqs)} REQ" if rc_live else "READY",
+                    "live": rc_live,
+                }
+            else:
+                rc_head_lbl = "LOCALHOST"
+                rc_head_node = {
+                    "key": "rocm_client",
+                    "icon": "fa-network-wired",
+                    "color": "cyan",
+                    "name": "LOCALHOST",
+                    "sub": "API OpenAI-compatible",
+                    "sub_i18n": {"key": "pipeline.node.openai_api", "params": {}},
+                    "meta": "Moteur chargé en mémoire",
+                    "meta_i18n": {"key": "pipeline.node.loaded_mem", "params": {}},
+                    "status": f"{max(1, rc_reqs)} REQ" if rc_live else "READY",
+                    "live": rc_live,
+                }
             chains.append(
                 {
                     "id": "local_rocm",
@@ -977,20 +1489,9 @@ class TokenWatcherDaemon:
                     "accent": "fuchsia",
                     "state": "LIVE" if rc_live else "READY",
                     "short_label": f"ROCM :{vllm_port}",
-                    "label": f"OPENWEBUI :{webui_port} ──► VLLM ROCM :{vllm_port} ({rc_mod})",
+                    "label": f"{rc_head_lbl} ──► VLLM ROCM :{vllm_port} ({rc_mod})",
                     "nodes": [
-                        {
-                            "key": "webui",
-                            "icon": "fa-globe",
-                            "color": "pink",
-                            "name": f"OPEN WEBUI :{webui_port}",
-                            "sub": "Portail Multi-Utilisateurs",
-                            "sub_i18n": {"key": "pipeline.node.webui_multi", "params": {}},
-                            "meta": f"{vllm_req_cnt} session(s) Web",
-                            "meta_i18n": {"key": "pipeline.node.webui_sessions", "params": {"count": vllm_req_cnt}},
-                            "status": f"{max(1, rc_reqs)} REQ" if rc_live else "READY",
-                            "live": rc_live,
-                        },
+                        rc_head_node,
                         {
                             "key": "vllm",
                             "icon": "fa-layer-group",
@@ -1005,7 +1506,7 @@ class TokenWatcherDaemon:
                 }
             )
 
-        # 4. Filières Moteurs Additionnels (Ollama / instances Lemonade supplémentaires chargées)
+        # 4. Filières Moteurs Additionnels (Ollama / instances Lemonade supplémentaires / ComfyUI)
         for inst in extra_instances:
             if not inst.get("online", True):
                 continue
@@ -1021,12 +1522,26 @@ class TokenWatcherDaemon:
             e_type = str(inst.get("model_type") or "").strip().lower()
             e_mod = str(inst.get("model") or "Modèle Local")
             node_name = f"{e_eng} · ({e_recipe}) :{e_port}" if e_recipe else f"{e_eng} :{e_port}"
-            eng_color = "lime" if "LEMONADE" in e_eng else "stone"
+            eng_color = (
+                "lime"
+                if ("LEMONADE" in e_eng or "COMFYUI" in e_eng or not inst.get("is_llm", True))
+                else "stone"
+            )
+            if e_type == "video":
+                extra_icon = "fa-film"
+            elif e_type in ("audio", "music", "tts", "transcription"):
+                extra_icon = "fa-music"
+            elif e_type == "image":
+                extra_icon = "fa-image"
+            else:
+                extra_icon = "fa-server"
             if inst.get("uma_estimated") and alloc_gb > 0:
                 uma_txt = f"~{alloc_gb:.1f} Go est."
             else:
                 uma_txt = f"UMA {alloc_gb:.1f} Go"
-            meta_txt = f"{e_type} · {uma_txt}" if e_type else uma_txt
+            req_cnt = int(inst.get("requests_session") or 0)
+            req_part = f" · {req_cnt} req" if (not inst.get("is_llm", True) and req_cnt > 0) else ""
+            meta_txt = f"{e_type}{req_part} · {uma_txt}" if e_type else f"{uma_txt}{req_part}"
             chains.append(
                 {
                     "id": f"extra_{e_port}",
@@ -1050,7 +1565,7 @@ class TokenWatcherDaemon:
                         },
                         {
                             "key": f"extra_{e_port}",
-                            "icon": "fa-server",
+                            "icon": extra_icon,
                             "color": eng_color,
                             "name": node_name,
                             "sub": e_mod,
@@ -1065,6 +1580,103 @@ class TokenWatcherDaemon:
         # Trier : chaînes LIVE en tête, puis READY
         chains.sort(key=lambda c: 0 if c.get("state") == "LIVE" else 1)
         return chains
+
+    def _resolve_vllm_client(
+        self,
+        sqlite_data: Dict[str, Any],
+        vllm_data: Dict[str, Any],
+        vk_online: bool,
+        services: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """Attribuer dynamiquement le client actif sur vLLM (:8000) et séparer les horodatages SQLite Vulkan vs ROCm."""
+        now_ts = time.time()
+        vllm_port = int(services.get("vllm_rocm", {}).get("port", 8000))
+        webui_port = int(services.get("open_webui", {}).get("port", 8080))
+        vllm_online = bool(vllm_data.get("online", False))
+        vllm_mod_low = str(vllm_data.get("model") or "").strip().lower()
+        valid_vllm_mod = bool(
+            vllm_online
+            and vllm_mod_low
+            and vllm_mod_low not in ("vllm model", "offline", "aucun modèle local", "none")
+        )
+
+        local_sessions = sqlite_data.get("local_sessions") or []
+        rc_sessions: List[Dict[str, Any]] = []
+        vk_sessions: List[Dict[str, Any]] = []
+
+        for sess in local_sessions:
+            if not isinstance(sess, dict):
+                continue
+            target_low = " ".join(
+                str(sess.get(k) or "")
+                for k in ("target_info", "provider", "backend_url", "api_base")
+            ).lower()
+            s_mod_low = str(sess.get("model") or "").strip().lower()
+            is_vllm_sess = (
+                f":{vllm_port}" in target_low
+                or "vllm" in target_low
+                or (valid_vllm_mod and bool(s_mod_low) and (s_mod_low == vllm_mod_low or vllm_mod_low in s_mod_low))
+            )
+            if is_vllm_sess:
+                rc_sessions.append(sess)
+            else:
+                vk_sessions.append(sess)
+
+        rc_sessions.sort(key=lambda s: float(s.get("updated_at") or 0.0), reverse=True)
+        vk_sessions.sort(key=lambda s: float(s.get("updated_at") or 0.0), reverse=True)
+
+        vk_sql_ts = float(vk_sessions[0].get("updated_at") or 0.0) if vk_sessions else 0.0
+        top_rc_sess = rc_sessions[0] if rc_sessions else {}
+        top_rc_ts = float(top_rc_sess.get("updated_at") or 0.0) if top_rc_sess else 0.0
+
+        ow_info = sqlite_data.get("openwebui") or {}
+        ow_ts = float(ow_info.get("latest_ts") or 0.0)
+        ow_reqs = ow_info.get("requests") or []
+        ow_matches_vllm = any(
+            valid_vllm_mod and (vllm_mod_low in str(r.get("model") or "").lower())
+            for r in ow_reqs
+            if isinstance(r, dict)
+        ) or (vllm_online and not vk_online and bool(ow_reqs))
+
+        if ow_ts > 0 and not ow_matches_vllm and vk_online:
+            vk_sql_ts = max(vk_sql_ts, ow_ts)
+
+        ow_vllm_ts = (
+            ow_ts
+            if (ow_matches_vllm or (not top_rc_sess and vllm_online and ow_ts > 0 and (now_ts - ow_ts <= 3600.0)))
+            else 0.0
+        )
+        rc_sql_ts = max(top_rc_ts, ow_vllm_ts)
+
+        if top_rc_sess and top_rc_ts >= ow_vllm_ts and (
+            (now_ts - top_rc_ts) <= 86400.0
+            or str(top_rc_sess.get("status") or "").upper() in ("ACTIVE", "OPEN")
+        ):
+            src_low = str(top_rc_sess.get("source") or "").lower()
+            if "hermes" in src_low:
+                client_name = "Hermes Agent"
+                client_key = "hermes"
+            else:
+                client_name = "OpenCode"
+                client_key = "opencode"
+            client_port = vllm_port
+        elif ow_vllm_ts > 0 and ((now_ts - ow_vllm_ts) <= 3600.0 or ow_matches_vllm):
+            client_name = "OpenWebUI"
+            client_key = "webui"
+            client_port = webui_port
+        else:
+            client_name = "API Direct"
+            client_key = "api_direct"
+            client_port = vllm_port
+
+        return {
+            "client_name": client_name,
+            "client_port": client_port,
+            "client_key": client_key,
+            "session": top_rc_sess,
+            "vk_sql_ts": vk_sql_ts,
+            "rc_sql_ts": rc_sql_ts,
+        }
 
     def write_ipc_atomic(self, payload: Dict[str, Any]) -> None:
         """Écrire via fichier temporaire + os.replace vers /tmp/tokenwatcher_widget_state.json."""
@@ -1104,7 +1716,7 @@ async def _run_once(daemon: TokenWatcherDaemon) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="TokenWatcher Telemetry Daemon V4.3.0")
+    parser = argparse.ArgumentParser(description="TokenWatcher Telemetry Daemon V5.0.0")
     parser.add_argument("--once", action="store_true", help="Exécute un cycle de collecte unique puis quitte.")
     args = parser.parse_args()
 

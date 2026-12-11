@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TokenWatcher V4.3.0 MULTI-ENGINE — AI Telemetry & Dynamic Pipeline Cockpit</title>
+  <title>TokenWatcher V5.0.0 MULTI-ENGINE — AI Telemetry & Dynamic Pipeline Cockpit</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome 6 icons -->
@@ -143,6 +143,9 @@
     }
     .heartbeat-dot.hb-violet {
       color: #8B5CF6;
+    }
+    .heartbeat-dot.hb-lime {
+      color: #84CC16;
     }
     .heartbeat-dot.idle {
       animation: none;
@@ -623,14 +626,15 @@
     }
 
     @keyframes epVerticalStream {
-      to { stroke-dashoffset: 32; }
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: -44; }
     }
     .ep-tap-stream-flow {
-      stroke-dasharray: 8 8;
+      stroke-dasharray: 8 14;
       animation: epVerticalStream var(--ep-tap-dur, 0.8s) linear infinite;
     }
     .ep-tap-stream-paused {
-      stroke-dasharray: 8 8;
+      stroke-dasharray: 8 14;
       animation: none;
       opacity: 0.18;
     }
@@ -727,7 +731,7 @@
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-sm md:text-base font-bold tracking-wider text-white" data-i18n="header.title">TOKENWATCHER</h1>
-            <span id="header-version-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-700/60 text-slate-200 border border-slate-500/40" data-i18n="header.version_badge">V4.3.0 MULTI-ENGINE</span>
+            <span id="header-version-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-700/60 text-slate-200 border border-slate-500/40" data-i18n="header.version_badge">V5.0.0 MULTI-ENGINE</span>
             <span id="header-preprod-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-700/80 text-slate-200 border border-slate-500/50 font-bold">PREPROD</span>
             <span id="header-i18n-saved-pill" class="hidden text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600/50">I18N Ready</span>
           </div>
@@ -835,6 +839,11 @@
           <span class="text-[11px] text-violet-300 uppercase block font-semibold" data-i18n="config_modal.card_ollama">Ollama Local</span>
           <div id="ro-port-ollama" class="text-white font-bold tabular-nums">127.0.0.1:11434</div>
           <span class="text-[11px] text-slate-500 block">/api/ps</span>
+        </div>
+        <div class="bg-black/40 p-3 rounded-xl border border-lime-500/30 space-y-1">
+          <span class="text-[11px] text-lime-300 uppercase block font-semibold" data-i18n="config_modal.card_comfyui">ComfyUI Local</span>
+          <div id="ro-port-comfyui" class="text-white font-bold tabular-nums">127.0.0.1:8188</div>
+          <span class="text-[11px] text-slate-500 block">/system_stats /queue /history</span>
         </div>
       </div>
 
@@ -1245,6 +1254,53 @@
       </div>
     </section>
 
+    <!-- ==================== 3B. API & MOTEURS MULTIMODAUX LOCAUX (OPTION B : AUTO-MASQUÉ SI VIDE EN PROD — REPLIÉ PAR DÉFAUT — DOMINANTE LIME) ==================== -->
+    <section id="section-multimodal" data-section="multimodalApi" class="hidden glass-card tw-collapsible is-collapsed rounded-2xl p-4 md:p-5 border border-lime-500/35 relative overflow-hidden transition-all duration-300">
+      <div class="absolute -right-20 -top-20 w-64 h-64 bg-lime-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10 space-y-3.5">
+        <div class="tw-sec-header flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/5 pb-3">
+          <div class="flex items-start space-x-3 flex-1 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-lime-500/15 border border-lime-500/35 flex items-center justify-center text-lime-400 text-base shrink-0 mt-0.5">
+              <i class="fa-solid fa-cubes"></i>
+            </div>
+            <div class="space-y-1 flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="multimodal-section-dot" class="w-2.5 h-2.5 rounded-full bg-lime-400 ring-1 ring-lime-200/70 shrink-0"></span>
+                <span class="text-sm md:text-[15px] font-mono font-bold tracking-normal text-lime-300 uppercase whitespace-nowrap" data-i18n="multimodal.title">API &amp; MOTEURS MULTIMODAUX LOCAUX</span>
+                <span id="multimodal-count-badge" class="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-lime-500/15 text-lime-200 border border-lime-500/35 uppercase whitespace-nowrap shrink-0">0 API</span>
+                <span id="multimodal-sim-badge" class="hidden px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-800/90 text-slate-300 border border-slate-600/50 uppercase whitespace-nowrap shrink-0" data-i18n="multimodal.sim_badge">APERÇU SIMULATEUR</span>
+              </div>
+              <div id="multimodal-header-models" class="text-xs font-mono text-slate-300 truncate">Diffusion · Audio STT/TTS · Embeddings · Rerank</div>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-start md:items-end gap-1.5 shrink-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="multimodal-status-badge" class="px-2 py-0.5 rounded text-xs font-mono font-bold tracking-wider uppercase bg-lime-500/15 text-lime-200 border border-lime-500/35 shrink-0">IDLE</span>
+              <span id="multimodal-total-reqs-badge" class="text-sm font-mono font-extrabold text-lime-300 tabular-nums">0 req</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <span id="hdr-multimodal-summary" class="tw-kpi-summary font-mono text-xs text-lime-200 bg-black/45 border border-lime-500/30 px-2.5 py-1 rounded-lg">--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-blocks space-y-3" id="sub-multimodalApi">
+          <div id="multimodal-cards-container" class="space-y-3"></div>
+        </div>
+
+        <div class="tw-bottom-toggle-row">
+          <button type="button" onclick="toggleSection('multimodalApi')"
+            class="text-[11px] font-mono text-slate-400/80 hover:text-lime-300 underline-offset-4 hover:underline transition inline-flex items-center gap-1 cursor-pointer">
+            <span class="tw-lbl-expand" data-i18n="section.expand_link">Déplier</span>
+            <span class="tw-lbl-collapse" data-i18n="section.collapse_link">Replier</span>
+            <span class="tw-bottom-arrow text-[10px] leading-none" aria-hidden="true">▾</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== 4 & 5. STACKED FULL-WIDTH: MULTI-ENGINE RUNTIME & HARDWARE ==================== -->
     <div class="grid grid-cols-1 gap-4">
 
@@ -1312,6 +1368,10 @@
                   </span>
                   <span class="text-slate-600">·</span>
                   <span class="text-slate-400" data-i18n="memory.zero_copy_pcie">Zero-Copy LLM data via PCIe</span>
+                </div>
+                <div id="gpu-ceiling-pill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#0F141E] border border-emerald-500/35 text-[11px] tabular-nums shrink-0">
+                  <span class="text-slate-300 font-semibold" data-i18n="memory.gpu_ceiling_label">Plafond GPU (VRAM+GTT) :</span>
+                  <strong id="gpu-ceiling-val" class="text-emerald-300 font-bold">-- / -- Go · --%</strong>
                 </div>
               </div>
 
@@ -2206,7 +2266,7 @@
     <span id="toast-msg">Action effectuée</span>
   </div>
 
-  <!-- ==================== JAVASCRIPT ROBUSTE V4.3.0 ==================== -->
+  <!-- ==================== JAVASCRIPT ROBUSTE V5.0.0 ==================== -->
   <script>
     const isPreprod = new URLSearchParams(window.location.search).get('mode') === 'preprod';
     let verboseMode = isPreprod;
@@ -2215,7 +2275,7 @@
     const DEFAULT_I18N = {
       fr: {
         "header.title": "TOKENWATCHER",
-        "header.version_badge": "V4.3.0 MULTI-ENGINE",
+        "header.version_badge": "V5.0.0 MULTI-ENGINE",
         "header.live_badge": "LIVE",
         "header.offline_badge": "OFFLINE",
         "header.verbose_tooltip": "Activer ou désactiver le simulateur et le mode préproduction (--preprod)",
@@ -2297,8 +2357,10 @@
         "inference.local.engine_badge": "{engine} ON {runtime} :{port}",
         "inference.engine.vulkan": "VULKAN ENGINE",
         "inference.engine.rocm": "ROCm ENGINE",
+        "inference.engine.hybrid": "DUAL ENGINE",
         "inference.runtime.llama": "LLAMA-SERVER",
         "inference.runtime.vllm": "vLLM",
+        "inference.runtime.hybrid": "LLAMA + vLLM",
 
         "session.active_task_label": "Tâche active :",
         "session.thought_detector_label": "Détecteur Boucle Thought:",
@@ -2317,6 +2379,7 @@
         "memory.apu_title": "Répartition Pool Unifié APU ({total_gb} Go) :",
         "memory.total_ia_label": "Total IA :",
         "memory.zero_copy_pcie": "Zero-Copy LLM data via PCIe",
+        "memory.gpu_ceiling_label": "Plafond GPU (VRAM+GTT) :",
         "memory.leg_vulkan": "Vulkan:",
         "memory.leg_rocm": "ROCm:",
         "memory.leg_os": "OS:",
@@ -2448,6 +2511,7 @@
         "config_modal.card_webui": "OpenWebUI",
         "config_modal.card_health": "Lemonade Health",
         "config_modal.card_ollama": "Ollama Local",
+        "config_modal.card_comfyui": "ComfyUI Local",
         "config_modal.hw_detected": "Matériel Détecté (sysfs / /proc)",
         "config_modal.hermes_quotas": "Profil Hermes & Quotas (state.db)",
         "config_modal.readonly_footer": "Mode inspection lecture seule",
@@ -2615,11 +2679,27 @@
         "help_modal.section3.overflow.title": "Statut d'Overflow ([OK · Zéro Overflow]) :",
         "help_modal.section3.overflow.desc": "Témoin de sécurité confirmant que la somme des 4 segments reste dans les limites de la fenêtre de contexte allouée au serveur d'inférence.",
         "help_modal.section3.loop.title": "Détecteur de Boucle Thought (StopTokens Actifs) :",
-        "help_modal.section3.loop.desc": "Garde-fou surveillant la proportion de tokens de réflexion par rapport à la réponse finale et vérifiant que les balises d'arrêt du modèle sont bien reconnues pour éviter qu'il ne raisonne sans fin."
+        "help_modal.section3.loop.desc": "Garde-fou surveillant la proportion de tokens de réflexion par rapport à la réponse finale et vérifiant que les balises d'arrêt du modèle sont bien reconnues pour éviter qu'il ne raisonne sans fin.",
+        "multimodal.title": "API & MOTEURS MULTIMODAUX LOCAUX",
+        "multimodal.subtitle": "Diffusion · Audio STT/TTS · Embeddings · Rerank",
+        "multimodal.col_identity": "Identité & Résidence UMA",
+        "multimodal.col_perf": "Compteurs & Coût par Requête",
+        "multimodal.col_pipeline": "Pipeline & Paramètres Détectés",
+        "multimodal.reqs_label": "Requêtes (Session / 1H)",
+        "multimodal.last_run_label": "Durée dernier run",
+        "multimodal.energy_label": "Énergie dernier run",
+        "multimodal.input_tokens_label": "Input Tokens (Session / 1H)",
+        "multimodal.idle_prefix": "Inactif",
+        "multimodal.last_short": "dern.",
+        "multimodal.no_run_yet": "En attente 1er run",
+        "multimodal.cmd_btn": "CMD",
+        "multimodal.copy_cmd": "Copier CMD",
+        "multimodal.cmd_copied": "Commande multimodale copiée dans le presse-papiers",
+        "multimodal.sim_badge": "APERÇU SIMULATEUR"
       },
       en: {
         "header.title": "TOKENWATCHER",
-        "header.version_badge": "V4.3.0 MULTI-ENGINE",
+        "header.version_badge": "V5.0.0 MULTI-ENGINE",
         "header.live_badge": "LIVE",
         "header.offline_badge": "OFFLINE",
         "header.verbose_tooltip": "Toggle Simulator & Preprod Mode (--preprod)",
@@ -2701,8 +2781,10 @@
         "inference.local.engine_badge": "{engine} ON {runtime} :{port}",
         "inference.engine.vulkan": "VULKAN ENGINE",
         "inference.engine.rocm": "ROCm ENGINE",
+        "inference.engine.hybrid": "DUAL ENGINE",
         "inference.runtime.llama": "LLAMA-SERVER",
         "inference.runtime.vllm": "vLLM",
+        "inference.runtime.hybrid": "LLAMA + vLLM",
 
         "session.active_task_label": "Active task:",
         "session.thought_detector_label": "Thought Loop Detector:",
@@ -2721,6 +2803,7 @@
         "memory.apu_title": "Unified APU Memory Pool ({total_gb} GB):",
         "memory.total_ia_label": "Total AI:",
         "memory.zero_copy_pcie": "Zero-Copy LLM data via PCIe",
+        "memory.gpu_ceiling_label": "GPU Ceiling (VRAM+GTT):",
         "memory.leg_vulkan": "Vulkan:",
         "memory.leg_rocm": "ROCm:",
         "memory.leg_os": "OS:",
@@ -2852,6 +2935,7 @@
         "config_modal.card_webui": "OpenWebUI",
         "config_modal.card_health": "Lemonade Health",
         "config_modal.card_ollama": "Ollama Local",
+        "config_modal.card_comfyui": "Local ComfyUI",
         "config_modal.hw_detected": "Detected Hardware (sysfs / /proc)",
         "config_modal.hermes_quotas": "Hermes Profile & Quotas (state.db)",
         "config_modal.readonly_footer": "Read-only inspection mode",
@@ -3019,7 +3103,23 @@
         "help_modal.section3.overflow.title": "Overflow Status ([OK · Zero Overflow]):",
         "help_modal.section3.overflow.desc": "Safety status confirming that the sum of all 4 segments remains safely within the context window limits allocated to the inference server.",
         "help_modal.section3.loop.title": "Thought Loop Detector (Active StopTokens):",
-        "help_modal.section3.loop.desc": "Guardrail monitoring the ratio of reasoning tokens against final output while verifying stop sequence recognition to prevent endless thinking loops."
+        "help_modal.section3.loop.desc": "Guardrail monitoring the ratio of reasoning tokens against final output while verifying stop sequence recognition to prevent endless thinking loops.",
+        "multimodal.title": "LOCAL MULTIMODAL & API ENGINES",
+        "multimodal.subtitle": "Diffusion · Audio STT/TTS · Embeddings · Rerank",
+        "multimodal.col_identity": "Identity & UMA Residency",
+        "multimodal.col_perf": "Counters & Cost per Request",
+        "multimodal.col_pipeline": "Detected Pipeline & Parameters",
+        "multimodal.reqs_label": "Requests (Session / 1H)",
+        "multimodal.last_run_label": "Last run duration",
+        "multimodal.energy_label": "Last run energy",
+        "multimodal.input_tokens_label": "Input Tokens (Session / 1H)",
+        "multimodal.idle_prefix": "Idle",
+        "multimodal.last_short": "last",
+        "multimodal.no_run_yet": "Awaiting 1st run",
+        "multimodal.cmd_btn": "CMD",
+        "multimodal.copy_cmd": "Copy CMD",
+        "multimodal.cmd_copied": "Multimodal command copied to clipboard",
+        "multimodal.sim_badge": "SIMULATOR PREVIEW"
       }
     };
 
@@ -3056,6 +3156,7 @@
           modelsPath: '/v1/models',
           flags: ['/dev/kfd gfx1151', 'Continuous Batching', 'AWQ 4-bit'],
           clientName: 'OpenWebUI',
+          clientPort: 8080,
           clientHost: 'http://127.0.0.1',
           dbSource: 'webui.db'
         }
@@ -3070,6 +3171,9 @@
     let cloudByModelCache = [];
     let localSessionsCache = [];
     let extraEnginesCache = [];
+    let multimodalApisCache = [];
+    const openMultimodalCmdIds = new Set();
+    const multimodalCmdMap = new Map();
 
     const servicePorts = {
       proxy: 13306,
@@ -3077,7 +3181,8 @@
       vllm: 8000,
       webui: 8080,
       lemonadeAdmin: 13305,
-      ollama: 11434
+      ollama: 11434,
+      comfyui: 8188
     };
 
     const DONUT_C = 2 * Math.PI * 50; // 314.159
@@ -3197,6 +3302,8 @@
       }
       syncHeaderSubRow();
       renderPipelineChain();
+      renderMultimodalSection();
+      updateCollapsedHeaderSummaries();
       if (typeof epApplyMode === 'function') epApplyMode();
     }
 
@@ -3230,10 +3337,17 @@
     }
 
     function getDynamicParams() {
-      const isRocm = activeTopology === 3;
-      const engineKey = isRocm ? "inference.engine.rocm" : "inference.engine.vulkan";
-      const runtimeKey = isRocm ? "inference.runtime.vllm" : "inference.runtime.llama";
-      const activePort = isRocm ? servicePorts.vllm : servicePorts.vulkan;
+      const isHybrid = runtimeConfig.backend === 'hybrid';
+      const isRocm = !isHybrid && (activeTopology === 3 || runtimeConfig.backend === 'rocm');
+      const engineKey = isHybrid
+        ? 'inference.engine.hybrid'
+        : (isRocm ? 'inference.engine.rocm' : 'inference.engine.vulkan');
+      const runtimeKey = isHybrid
+        ? 'inference.runtime.hybrid'
+        : (runtimeConfig.runtime === 'vllm' || activeTopology === 3 ? 'inference.runtime.vllm' : 'inference.runtime.llama');
+      const activePort = isHybrid
+        ? `${servicePorts.vulkan}+:${servicePorts.vllm}`
+        : ((runtimeConfig.runtime === 'vllm' || activeTopology === 3) ? servicePorts.vllm : servicePorts.vulkan);
 
       return {
         cpu_model: runtimeConfig.cpu_model || "AMD Silicon",
@@ -3280,6 +3394,7 @@
       renderLocalSessionsList();
       renderLocalLlmConfigDrawer(lastIpcPayload?.session_hero?.local_model_config || null);
       renderExtraEngines();
+      renderMultimodalSection();
       renderPipelineChain();
       renderGoldenEfficiency(lastIpcPayload?.hardware_amd || null);
       updateCollapsedHeaderSummaries();
@@ -3905,7 +4020,7 @@
           : `<span class="text-slate-300 text-xs shrink-0">[${escapeHtml(s.profile || 'default')}]</span>`;
         const showInlinePrompt = Boolean(s.last_prompt) && (st === 'ACTIVE' || idx === 0);
         const promptRow = showInlinePrompt
-          ? `<div class="mt-1.5 pl-3 border-l-2 border-amber-400/60 text-[12.5px] text-amber-100 truncate"><span class="cursor-help" title="${escapeHtml(s.last_prompt)}">↳ &ldquo;${escapeHtml(s.last_prompt)}&rdquo;</span></div>`
+          ? `<div class="mt-1.5 pl-3 border-l-2 border-amber-400/60 text-[12.5px] text-amber-100 truncate"><span>↳ &ldquo;${escapeHtml(s.last_prompt)}&rdquo;</span></div>`
           : '';
         const totTok = Math.max(0, Number(s.tokens_total || 0));
         const locNum = currentLang === 'en' ? 'en-US' : 'fr-FR';
@@ -4021,7 +4136,7 @@
           : '';
         const showInlinePrompt = Boolean(s.last_prompt) && (st === 'ACTIVE' || idx === 0);
         const promptRow = showInlinePrompt
-          ? `<div class="mt-1.5 pl-3 border-l-2 border-sky-400/60 text-[12.5px] text-sky-100 truncate"><span class="cursor-help" title="${escapeHtml(s.last_prompt)}">↳ &ldquo;${escapeHtml(s.last_prompt)}&rdquo;</span></div>`
+          ? `<div class="mt-1.5 pl-3 border-l-2 border-sky-400/60 text-[12.5px] text-sky-100 truncate"><span>↳ &ldquo;${escapeHtml(s.last_prompt)}&rdquo;</span></div>`
           : '';
         const totLocTok = Math.max(0, Number(s.tokens_total || 0));
         const locNum = currentLang === 'en' ? 'en-US' : 'fr-FR';
@@ -4091,6 +4206,31 @@
       }).join('');
     }
 
+    function isNonLlmEngineEntry(eng) {
+      if (!eng || typeof eng !== 'object') return false;
+      if (eng.is_llm === false) return true;
+      const mType = String(eng.model_type || '').trim().toLowerCase();
+      const recipe = String(eng.recipe || '').trim().toLowerCase();
+      if (['image', 'transcription', 'tts', 'embedding', 'reranking', 'classification', 'music', 'audio'].includes(mType)) {
+        return true;
+      }
+      if (['sd-cpp', 'whispercpp', 'kokoro', 'acestep'].includes(recipe)) {
+        return true;
+      }
+      return false;
+    }
+
+    function formatIdleAgeShort(idleSec) {
+      if (idleSec == null || Number.isNaN(Number(idleSec))) return '';
+      const s = Math.max(0, Math.round(Number(idleSec)));
+      if (s < 60) return `${s}s`;
+      const mins = Math.floor(s / 60);
+      if (mins < 60) return `${mins}m`;
+      const hrs = Math.floor(mins / 60);
+      const remM = mins % 60;
+      return remM > 0 ? `${hrs}h${String(remM).padStart(2, '0')}m` : `${hrs}h`;
+    }
+
     function renderExtraEngines() {
       const container = document.getElementById('extra-engines-container');
       if (!container) return;
@@ -4104,15 +4244,50 @@
       container.innerHTML = list.map(eng => {
         const isOnline = eng.online !== false;
         const isBusy = Boolean(eng.is_busy);
+        const nonLlm = isNonLlmEngineEntry(eng);
         const dotCls = !isOnline ? 'heartbeat-dot inactive' : (isBusy ? 'heartbeat-dot hb-violet' : 'heartbeat-dot hb-violet idle');
         const kvPct = Math.max(0, Math.min(100, Number(eng.kv_pct || 0)));
         const pctCls = !isOnline ? 'text-slate-400' : (kvPct >= 85 ? 'text-red-400' : 'text-violet-300');
-        const flagsHtml = (eng.flags || []).map(f => `<span class="bg-[#171E2C] border border-[#232D42] px-1.5 py-0.5 rounded text-slate-300">${escapeHtml(f)}</span>`).join('');
+        const pillSrc = nonLlm && Array.isArray(eng.param_pills) && eng.param_pills.length
+          ? [...(eng.flags || []), ...eng.param_pills.slice(0, 3)]
+          : (eng.flags || []);
+        const flagsHtml = pillSrc.map(f => `<span class="bg-[#171E2C] border border-[#232D42] px-1.5 py-0.5 rounded text-slate-300">${escapeHtml(f)}</span>`).join('');
+        const unitGb = t('memory.unit_gb');
         const umaVal = Number(eng.uma_alloc_gb || 0).toFixed(1);
-        const umaLabel = eng.uma_estimated ? `~${umaVal} Go est.` : `${umaVal} Go`;
+        const umaLabel = eng.uma_estimated ? `~${umaVal} ${unitGb} est.` : `${umaVal} ${unitGb}`;
         const umaTitle = eng.uma_estimated && Number(eng.est_size_gb || 0) > 0
           ? `title="${escapeHtml(t('engines.uma_est_tooltip', { size: Number(eng.est_size_gb).toFixed(1) }))}"`
           : '';
+
+        let rightKpiHtml = '';
+        if (nonLlm) {
+          const reqSess = Number(eng.requests_session || eng.prom_requests_total || 0);
+          const inTokSess = Number(eng.input_tokens_session || eng.prom_input_tokens_total || 0);
+          const volTxt = (eng.supports_input_tokens && inTokSess > 0)
+            ? `${formatCompactTokens(inTokSess)} tok · ${reqSess} req`
+            : `${reqSess} req`;
+          let stateTxt = 'IDLE';
+          if (!isOnline) {
+            stateTxt = escapeHtml(String(eng.status || 'OFFLINE'));
+          } else if (isBusy) {
+            const liveS = Number(eng.live_run_sec || 0);
+            stateTxt = liveS > 0 ? `RUN ${liveS.toFixed(1)}s` : 'RUN';
+          } else if (Number(eng.last_run_sec || 0) > 0) {
+            stateTxt = `${escapeHtml(t('multimodal.last_short'))} ${Number(eng.last_run_sec).toFixed(1)}s`;
+          } else if (eng.idle_seconds != null) {
+            stateTxt = `${escapeHtml(t('multimodal.idle_prefix'))} ${formatIdleAgeShort(eng.idle_seconds)}`;
+          }
+          rightKpiHtml = `
+            <span class="${dotCls}"></span>
+            <span class="text-slate-300 tabular-nums">${stateTxt}</span>
+            <span class="text-violet-300 font-bold tabular-nums">${escapeHtml(volTxt)}</span>`;
+        } else {
+          rightKpiHtml = `
+            <span class="${dotCls}"></span>
+            <span class="text-slate-300 tabular-nums">${Number(eng.speed_tps || 0).toFixed(1)} t/s</span>
+            <span class="${pctCls} font-bold tabular-nums">KV ${kvPct}%</span>`;
+        }
+
         return `
           <article class="tw-card-v34 tw-card-extra">
             <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -4123,15 +4298,331 @@
                 <span class="text-[11px] text-slate-300 font-semibold" ${umaTitle}>${umaLabel}</span>
               </div>
               <div class="flex items-center gap-2 font-mono text-[11.5px]">
-                <span class="${dotCls}"></span>
-                <span class="text-slate-300">${Number(eng.speed_tps || 0).toFixed(1)} t/s</span>
-                <span class="${pctCls} font-bold">KV ${kvPct}%</span>
+                ${rightKpiHtml}
               </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2 font-mono text-[11px] text-[#94A3B8]">
               <div class="flex flex-wrap items-center gap-1">${flagsHtml}</div>
               <div>Client: <strong class="text-violet-300">${escapeHtml(eng.client_name || 'Local')}</strong></div>
             </div>
+          </article>`;
+      }).join('');
+    }
+
+    function getEffectiveMultimodalApis() {
+      const liveList = Array.isArray(multimodalApisCache) && multimodalApisCache.length > 0
+        ? multimodalApisCache
+        : (Array.isArray(extraEnginesCache) ? extraEnginesCache.filter(isNonLlmEngineEntry) : []);
+      if (liveList.length > 0) {
+        return { list: liveList, simulated: false };
+      }
+      if (verboseMode) {
+        return {
+          simulated: true,
+          list: [
+            {
+              id: 'sim-sd-cpp-8003',
+              online: true,
+              is_busy: false,
+              is_llm: false,
+              status: 'IDLE',
+              engine: 'LEMONADE',
+              recipe: 'sd-cpp',
+              model_type: 'image',
+              slot_pool: 'standard/image',
+              pool_max: 1,
+              device: 'GPU',
+              model: 'Flux-2-Klein-9B-GGUF',
+              port: 8003,
+              endpoint: ':8003/v1',
+              binary: 'sd-server',
+              uma_alloc_gb: 14.8,
+              uma_estimated: true,
+              est_size_gb: 18.0,
+              idle_seconds: 720,
+              requests_session: 3,
+              requests_1h: 2,
+              input_tokens_session: 0,
+              input_tokens_1h: 0,
+              supports_input_tokens: false,
+              live_run_sec: 0.0,
+              last_run_sec: 6.4,
+              last_run_joules: 486.4,
+              last_run_cost_eur: 0.000034,
+              session_joules: 1459.2,
+              param_pills: ['1024×1024', '20 steps', 'CFG 1', 'CTX 4k'],
+              artifacts: [
+                { role: 'Diffusion', name: 'flux-2-klein-9b-Q8_0' },
+                { role: 'Text Encoder', name: 'Qwen3-8B-Q8_0' },
+                { role: 'VAE', name: 'flux2-vae' },
+              ],
+              cli_flags: ['--vae-tiling', '--diffusion-fa'],
+              cmdline: '/var/cache/lemonade/bin/sd-cpp/vulkan/sd-server --listen-port 8003 --diffusion-model flux-2-klein-9b-Q8_0.gguf --llm Qwen3-8B-Q8_0.gguf --vae flux2-vae.safetensors --vae-tiling --diffusion-fa',
+            },
+          ],
+        };
+      }
+      return { list: [], simulated: false };
+    }
+
+    function toggleMultimodalCmd(cardKey) {
+      const k = String(cardKey || '');
+      if (!k) return;
+      if (openMultimodalCmdIds.has(k)) {
+        openMultimodalCmdIds.delete(k);
+      } else {
+        openMultimodalCmdIds.add(k);
+      }
+      const row = document.getElementById(`mm-cmd-row-${k}`);
+      if (row) {
+        const open = openMultimodalCmdIds.has(k);
+        row.classList.toggle('hidden', !open);
+        row.classList.toggle('flex', open);
+      }
+    }
+
+    async function copyMultimodalCmd(cardKey) {
+      const k = String(cardKey || '');
+      const cmd = multimodalCmdMap.get(k) || '';
+      if (!cmd) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(cmd);
+        }
+        triggerToast('📋 ' + t('multimodal.cmd_copied'));
+      } catch (_) {
+        triggerToast('📋 ' + cmd.slice(0, 72) + '…');
+      }
+    }
+
+    function formatEurMicro(costEur) {
+      const v = Number(costEur || 0);
+      if (v <= 0) return '0.0000 €';
+      if (v < 0.0001) return `${v.toFixed(6)} €`;
+      if (v < 0.01) return `${v.toFixed(4)} €`;
+      return `${v.toFixed(3)} €`;
+    }
+
+    function renderMultimodalSection() {
+      const sec = document.getElementById('section-multimodal');
+      const cardsEl = document.getElementById('multimodal-cards-container');
+      if (!sec || !cardsEl) return;
+
+      if (typeof currentViewMode === 'string' && currentViewMode === 'silicium') {
+        sec.classList.add('hidden');
+        return;
+      }
+
+      const { list, simulated } = getEffectiveMultimodalApis();
+      const wasHidden = sec.classList.contains('hidden');
+      if (list.length === 0) {
+        sec.classList.add('hidden');
+        cardsEl.innerHTML = '';
+        if (!wasHidden) syncHeaderCollapseAllBtn();
+        return;
+      }
+
+      sec.classList.remove('hidden');
+      applySectionCollapseState('multimodalApi');
+      if (wasHidden) syncHeaderCollapseAllBtn();
+
+      const simBadge = document.getElementById('multimodal-sim-badge');
+      if (simBadge) simBadge.classList.toggle('hidden', !simulated);
+
+      const countBadge = document.getElementById('multimodal-count-badge');
+      if (countBadge) countBadge.textContent = `${list.length} API`;
+
+      const hdrModels = document.getElementById('multimodal-header-models');
+      if (hdrModels) {
+        hdrModels.textContent = list
+          .map(m => `${m.recipe || m.model_type || 'api'} :${m.port || '--'} · ${m.model || '--'}`)
+          .join('  |  ');
+      }
+
+      const anyBusy = list.some(m => Boolean(m.is_busy));
+      const anyOnline = list.some(m => m.online !== false);
+      const totalReqs = list.reduce((acc, m) => acc + Number(m.requests_session || m.prom_requests_total || 0), 0);
+
+      const dotEl = document.getElementById('multimodal-section-dot');
+      if (dotEl) {
+        dotEl.className = !anyOnline
+          ? 'w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0'
+          : (anyBusy
+              ? 'w-2.5 h-2.5 rounded-full bg-lime-400 ring-2 ring-lime-200/80 animate-pulse shrink-0'
+              : 'w-2.5 h-2.5 rounded-full bg-lime-400 ring-1 ring-lime-200/70 shrink-0');
+      }
+
+      const stBadge = document.getElementById('multimodal-status-badge');
+      if (stBadge) {
+        if (!anyOnline) {
+          stBadge.textContent = 'EVICTED';
+          stBadge.className = 'px-2 py-0.5 rounded text-xs font-mono font-bold tracking-wider uppercase bg-slate-800/80 text-slate-400 border border-slate-600/45 shrink-0';
+        } else if (anyBusy) {
+          const busyItem = list.find(m => Boolean(m.is_busy));
+          const liveS = Number(busyItem?.live_run_sec || 0);
+          stBadge.textContent = liveS > 0 ? `RUN · ${liveS.toFixed(1)}s` : 'RUN';
+          stBadge.className = 'px-2 py-0.5 rounded text-xs font-mono font-bold tracking-wider uppercase bg-lime-500/25 text-lime-100 border border-lime-400/60 shrink-0';
+        } else {
+          stBadge.textContent = 'ONLINE · IDLE';
+          stBadge.className = 'px-2 py-0.5 rounded text-xs font-mono font-bold tracking-wider uppercase bg-lime-500/15 text-lime-200 border border-lime-500/35 shrink-0';
+        }
+      }
+
+      const totReqsEl = document.getElementById('multimodal-total-reqs-badge');
+      if (totReqsEl) {
+        totReqsEl.textContent = `${totalReqs} req`;
+      }
+
+      multimodalCmdMap.clear();
+      const unitGb = t('memory.unit_gb');
+
+      cardsEl.innerHTML = list.map((m, idx) => {
+        const rawKey = String(m.id || `mm-${idx}-${m.port || 0}`).replace(/[^a-zA-Z0-9_-]/g, '_');
+        const cmdline = String(m.cmdline || '').trim();
+        if (cmdline) multimodalCmdMap.set(rawKey, cmdline);
+        const cmdOpen = openMultimodalCmdIds.has(rawKey);
+
+        const isOnline = m.online !== false;
+        const isBusy = Boolean(m.is_busy);
+        const hbCls = !isOnline ? 'heartbeat-dot inactive' : (isBusy ? 'heartbeat-dot hb-lime' : 'heartbeat-dot hb-lime idle');
+
+        const mTypeUp = String(m.model_type || 'API').toUpperCase();
+        const recipeLow = String(m.recipe || m.engine || 'local').toLowerCase();
+        const endpointStr = String(m.endpoint || `:${Number(m.port || 0)}/v1`);
+        const slotPool = String(m.slot_pool || `standard/${String(m.model_type || 'api').toLowerCase()}`);
+        const poolMax = Number(m.pool_max || 1);
+        const umaVal = Number(m.uma_alloc_gb || 0);
+        const umaTxt = !isOnline
+          ? `0.0 ${unitGb}`
+          : (m.uma_estimated ? `~${umaVal.toFixed(1)} ${unitGb} est.` : `${umaVal.toFixed(1)} ${unitGb}`);
+        const catTxt = Number(m.est_size_gb || 0) > 0 ? ` (cat. ${Number(m.est_size_gb).toFixed(1)} ${unitGb})` : '';
+        const idleAge = m.idle_seconds != null ? formatIdleAgeShort(m.idle_seconds) : '';
+        const idlePillTxt = !isOnline
+          ? 'EVICTED'
+          : (isBusy
+              ? `RUN · ${Number(m.live_run_sec || 0).toFixed(1)}s`
+              : (idleAge ? `${t('multimodal.idle_prefix')} ${idleAge}` : 'IDLE'));
+
+        const reqSess = Number(m.requests_session ?? m.prom_requests_total ?? 0);
+        const req1h = Number(m.requests_1h ?? reqSess);
+        const lastSec = Number(m.last_run_sec || 0);
+        const liveSec = Number(m.live_run_sec || 0);
+        const runDurHtml = isBusy
+          ? `<span class="text-lime-200 font-bold">RUN · ${liveSec.toFixed(1)}s</span>`
+          : (lastSec > 0
+              ? `<span class="text-white font-bold">${lastSec.toFixed(1)}s / req</span>`
+              : `<span class="text-slate-400">${escapeHtml(t('multimodal.no_run_yet'))}</span>`);
+
+        const lastJ = Number(m.last_run_joules || 0);
+        const liveJ = Number(m.live_run_joules || 0);
+        const lastEur = Number(m.last_run_cost_eur || 0);
+        const liveEur = Number(m.live_run_cost_eur || 0);
+        const energyHtml = isBusy && liveJ > 0
+          ? `<span class="text-lime-200 font-bold">~${liveJ.toFixed(0)} J · ${escapeHtml(formatEurMicro(liveEur))}</span>`
+          : (lastJ > 0
+              ? `<span class="text-white font-bold">${lastJ.toFixed(1)} J/req</span> <span class="text-lime-300">· ${escapeHtml(formatEurMicro(lastEur))}</span>`
+              : `<span class="text-slate-400">-- J/req · 0.0000 €</span>`);
+
+        const inTokSess = Number(m.input_tokens_session ?? m.prom_input_tokens_total ?? 0);
+        const inTok1h = Number(m.input_tokens_1h ?? inTokSess);
+        const showInputTok = Boolean(m.supports_input_tokens) || inTokSess > 0;
+        const inputTokRowHtml = showInputTok
+          ? `<div class="flex items-center justify-between gap-2">
+               <span class="text-slate-400">${escapeHtml(t('multimodal.input_tokens_label'))}</span>
+               <span class="text-lime-200 font-bold tabular-nums">${escapeHtml(formatCompactTokens(inTokSess))} / ${escapeHtml(formatCompactTokens(inTok1h))} tok</span>
+             </div>`
+          : '';
+
+        const paramPills = Array.isArray(m.param_pills) ? m.param_pills : [];
+        const artifacts = Array.isArray(m.artifacts) ? m.artifacts : [];
+        const cliFlags = Array.isArray(m.cli_flags) ? m.cli_flags : [];
+
+        const paramsHtml = paramPills.map(p =>
+          `<span class="px-2 py-0.5 rounded bg-lime-950/40 text-lime-200 border border-lime-500/30 text-[11px] font-mono">${escapeHtml(p)}</span>`
+        ).join('');
+        const artifactsHtml = artifacts.map(a =>
+          `<span class="px-2 py-0.5 rounded bg-[#111826] text-slate-200 border border-slate-700/70 text-[11px] font-mono"><span class="text-lime-300">${escapeHtml(a.role || 'Model')}:</span> ${escapeHtml(a.name || '--')}</span>`
+        ).join('');
+        const cliFlagsHtml = cliFlags.map(f =>
+          `<span class="px-1.5 py-0.5 rounded bg-black/50 text-slate-300 border border-slate-700/60 text-[11px] font-mono">${escapeHtml(f)}</span>`
+        ).join('');
+
+        const cmdBtnHtml = cmdline
+          ? `<button type="button" onclick="toggleMultimodalCmd('${rawKey}')"
+               class="px-2 py-0.5 rounded bg-black/45 hover:bg-lime-500/15 text-slate-300 hover:text-lime-200 border border-lime-500/30 text-[11px] font-mono transition cursor-pointer shrink-0">
+               <i class="fa-solid fa-terminal text-[10px] mr-1"></i>${escapeHtml(t('multimodal.cmd_btn'))} ▾
+             </button>`
+          : '';
+
+        const cmdRowHtml = cmdline
+          ? `<div id="mm-cmd-row-${rawKey}" class="${cmdOpen ? 'flex' : 'hidden'} items-center justify-between gap-2 bg-black/55 border border-lime-500/25 rounded-md px-2.5 py-1.5 mt-2 font-mono">
+               <code class="text-xs text-slate-300 truncate flex-1" title="${escapeHtml(cmdline)}">${escapeHtml(cmdline)}</code>
+               <button type="button" onclick="copyMultimodalCmd('${rawKey}')"
+                 class="px-2.5 py-0.5 rounded bg-lime-500/15 hover:bg-lime-500/25 text-lime-200 border border-lime-500/35 text-xs shrink-0 cursor-pointer transition">${escapeHtml(t('multimodal.copy_cmd'))}</button>
+             </div>`
+          : '';
+
+        return `
+          <article class="bg-[#080C12]/90 border border-lime-500/25 rounded-xl p-3.5 space-y-2.5 font-mono">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-white/5">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <span class="${hbCls}"></span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-lime-500/15 text-lime-200 border border-lime-500/35 uppercase">${escapeHtml(mTypeUp)} · ${escapeHtml(recipeLow)}</span>
+                <h3 class="text-sm font-bold text-white truncate">${escapeHtml(m.model || '--')}</h3>
+                <span class="px-2 py-0.5 rounded text-xs bg-[#131B2A] text-lime-300 border border-lime-500/25 tabular-nums">${escapeHtml(endpointStr)}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <span class="px-2 py-0.5 rounded text-xs bg-[#111826] text-slate-200 border border-slate-700/70 tabular-nums">${escapeHtml(umaTxt)}</span>
+                <span class="px-2 py-0.5 rounded text-xs ${isBusy ? 'bg-lime-500/25 text-lime-100 border border-lime-400/60 font-bold' : 'bg-black/45 text-lime-200 border border-lime-500/25'} tabular-nums">${escapeHtml(idlePillTxt)}</span>
+                ${cmdBtnHtml}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+              <!-- 1. Identité & Résidence UMA -->
+              <div class="bg-[#0D131D] border border-lime-500/20 rounded-lg p-2.5 space-y-1.5">
+                <div class="text-[11px] uppercase text-lime-300 font-bold tracking-wide">${escapeHtml(t('multimodal.col_identity'))}</div>
+                <div class="flex items-center justify-between gap-2 text-slate-300">
+                  <span class="text-slate-400">Runtime</span>
+                  <span class="text-white font-semibold">${escapeHtml(m.binary || recipeLow)} · ${escapeHtml(String(m.device || 'GPU'))}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 text-slate-300">
+                  <span class="text-slate-400">Pool</span>
+                  <span class="text-lime-200">${escapeHtml(slotPool)} (max ${poolMax})</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 text-slate-300">
+                  <span class="text-slate-400">UMA</span>
+                  <span class="text-slate-200 tabular-nums">${escapeHtml(umaTxt + catTxt)}</span>
+                </div>
+              </div>
+
+              <!-- 2. Compteurs & Coût Énergétique par Requête -->
+              <div class="bg-[#0D131D] border border-lime-500/20 rounded-lg p-2.5 space-y-1.5">
+                <div class="text-[11px] uppercase text-lime-300 font-bold tracking-wide">${escapeHtml(t('multimodal.col_perf'))}</div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-400">${escapeHtml(t('multimodal.reqs_label'))}</span>
+                  <span class="text-white font-bold tabular-nums">${reqSess} / ${req1h} req</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-400">${escapeHtml(t('multimodal.last_run_label'))}</span>
+                  <span class="tabular-nums">${runDurHtml}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-400">${escapeHtml(t('multimodal.energy_label'))}</span>
+                  <span class="tabular-nums">${energyHtml}</span>
+                </div>
+                ${inputTokRowHtml}
+              </div>
+
+              <!-- 3. Pipeline & Paramètres Détectés (Zero-Hardcode) -->
+              <div class="bg-[#0D131D] border border-lime-500/20 rounded-lg p-2.5 space-y-1.5">
+                <div class="text-[11px] uppercase text-lime-300 font-bold tracking-wide">${escapeHtml(t('multimodal.col_pipeline'))}</div>
+                <div class="flex flex-wrap gap-1">${paramsHtml || `<span class="text-slate-400">${escapeHtml(recipeLow)}</span>`}</div>
+                ${artifactsHtml ? `<div class="flex flex-wrap gap-1 pt-0.5">${artifactsHtml}</div>` : ''}
+                ${cliFlagsHtml ? `<div class="flex flex-wrap gap-1 pt-0.5">${cliFlagsHtml}</div>` : ''}
+              </div>
+            </div>
+            ${cmdRowHtml}
           </article>`;
       }).join('');
     }
@@ -4144,7 +4635,8 @@
       const vBaseUrl = `${vCfg.host}:${servicePorts.vulkan}`;
       const vProxyUrl = `${vCfg.proxyHost}:${servicePorts.proxy}/v1`;
       const rMetricsUrl = `${rCfg.host}:${servicePorts.vllm}${rCfg.metricsPath}`;
-      const rClientUrl = `${rCfg.clientHost}:${servicePorts.webui}`;
+      const rClientPort = Number(rCfg.clientPort || servicePorts.webui);
+      const rClientUrl = `${rCfg.clientHost}:${rClientPort}`;
 
       // Carte Vulkan
       const vBadge = document.getElementById('vulkan-engine-badge');
@@ -4211,8 +4703,8 @@
 
       const rClientPortEl = document.getElementById('rocm-client-port');
       if (rClientPortEl) {
-        rClientPortEl.textContent = `:${servicePorts.webui}`;
-        rClientPortEl.title = `Client WebUI : ${rClientUrl}`;
+        rClientPortEl.textContent = `:${rClientPort}`;
+        rClientPortEl.title = `Client ${rCfg.clientName} : ${rClientUrl}`;
       }
 
       const rFlagsContainer = document.getElementById('rocm-flags-container');
@@ -4308,7 +4800,7 @@
     function updateApuDonutAndCards(apuData = null, enginesData = null) {
       const totalApu = apuData?.total_gb ? Number(apuData.total_gb) : 0;
       const vGb = apuData ? Number(apuData.vulkan_gb ?? 0) : 0;
-      const rGb = apuData ? Number(apuData.rocm_gb ?? 0) : 0;
+      const rGb = apuData ? Number(apuData.rocm_allocated_gb ?? apuData.rocm_gb ?? 0) : 0;
       const osGb = apuData ? Number(apuData.os_gb ?? 0) : 0;
       const totalAi = apuData?.total_ai_gb !== undefined ? Number(apuData.total_ai_gb) : 0;
       const freeGb = apuData?.free_gb !== undefined ? Number(apuData.free_gb) : 0;
@@ -4405,9 +4897,46 @@
 
       const offloadPct = Number(hwAmd.offload_gpu_pct ?? 100);
       const round1 = (x) => Math.round(Number(x || 0) * 10) / 10;
+      const unitGb = t('memory.unit_gb');
 
-      const vTotR = vOnline ? round1(vGb) : 0.0;
-      const rTotR = rOnline ? round1(rGb) : 0.0;
+      // Plafond GPU physique (VRAM + GTT kernel) avec seuils sémantiques emerald / orange (>= 85%) / red (>= 95%)
+      const gpuCeilUsed = apuData?.gpu_vram_gtt_used_gb !== undefined
+        ? Number(apuData.gpu_vram_gtt_used_gb)
+        : (hwAmd.gpu_vram_gtt_used_gb !== undefined ? Number(hwAmd.gpu_vram_gtt_used_gb) : (hwVramUsed + hwGttUsed));
+      const gpuCeilTot = apuData?.gpu_vram_gtt_total_gb !== undefined && Number(apuData.gpu_vram_gtt_total_gb) > 0
+        ? Number(apuData.gpu_vram_gtt_total_gb)
+        : (hwAmd.gpu_vram_gtt_total_gb !== undefined && Number(hwAmd.gpu_vram_gtt_total_gb) > 0
+            ? Number(hwAmd.gpu_vram_gtt_total_gb)
+            : (hwVramTotal + hwGttTotal));
+      const gpuCeilPct = apuData?.gpu_vram_gtt_pct !== undefined && gpuCeilTot > 0
+        ? Number(apuData.gpu_vram_gtt_pct)
+        : (gpuCeilTot > 0 ? Math.round((gpuCeilUsed / gpuCeilTot) * 100) : 0);
+      const gpuCeilFree = Math.max(0, gpuCeilTot - gpuCeilUsed);
+      const gpuCeilPillEl = document.getElementById('gpu-ceiling-pill');
+      const gpuCeilValEl = document.getElementById('gpu-ceiling-val');
+      if (gpuCeilValEl) {
+        gpuCeilValEl.textContent = gpuCeilTot > 0
+          ? `${gpuCeilUsed.toFixed(1)} / ${gpuCeilTot.toFixed(1)} ${unitGb} · ${gpuCeilPct}%`
+          : `-- / -- ${unitGb} · --%`;
+        gpuCeilValEl.className = gpuCeilPct >= 95
+          ? 'text-red-300 font-bold'
+          : (gpuCeilPct >= 85 ? 'text-orange-300 font-bold' : 'text-emerald-300 font-bold');
+      }
+      if (gpuCeilPillEl) {
+        gpuCeilPillEl.className = gpuCeilPct >= 95
+          ? 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#0F141E] border border-red-500/50 text-[11px] tabular-nums shrink-0'
+          : (gpuCeilPct >= 85
+              ? 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#0F141E] border border-orange-500/45 text-[11px] tabular-nums shrink-0'
+              : 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#0F141E] border border-emerald-500/35 text-[11px] tabular-nums shrink-0');
+        gpuCeilPillEl.title = `VRAM ${hwVramUsed.toFixed(1)}/${hwVramTotal.toFixed(1)} ${unitGb} + GTT ${hwGttUsed.toFixed(1)}/${hwGttTotal.toFixed(1)} ${unitGb} · Free: ${gpuCeilFree.toFixed(1)} ${unitGb}`;
+      }
+
+      const donutVGb = round1(vGb);
+      const donutRGb = round1(rGb);
+      const vTotR = vOnline ? round1(vEng?.uma_alloc_gb ?? apuData?.vulkan_primary_gb ?? vGb) : 0.0;
+      const rTotR = rOnline ? round1(rEng?.gtt_pool_gb ?? apuData?.vllm_rocm_gb ?? 0) : 0.0;
+      const vCardPct = vEng?.uma_alloc_pct !== undefined ? Number(vEng.uma_alloc_pct) : vPct;
+      const rCardPct = rEng?.gtt_pool_pct !== undefined ? Number(rEng.gtt_pool_pct) : (totalApu > 0 ? round1((rTotR / totalApu) * 100) : 0);
 
       let vVram = 0.0;
       let vGtt = 0.0;
@@ -4415,12 +4944,12 @@
         if (vEng?.vram_gb !== undefined && vEng?.vram_gb !== null && vEng?.gtt_gb !== undefined && vEng?.gtt_gb !== null) {
           vVram = Math.min(vTotR, round1(vEng.vram_gb));
           vGtt = Math.max(0.0, round1(vTotR - vVram));
-        } else if (rTotR <= 0) {
+        } else if (donutRGb <= 0) {
           // Fallback mono-moteur : vram_gb + gtt_gb == engine_total_gb
           vVram = Math.min(vTotR, round1(hwVramUsed));
           vGtt = Math.max(0.0, round1(vTotR - vVram));
         } else {
-          const share = vTotR / Math.max(0.1, vTotR + rTotR);
+          const share = vTotR / Math.max(0.1, donutVGb + donutRGb);
           vVram = Math.min(vTotR, round1(hwVramUsed * share));
           vGtt = Math.max(0.0, round1(vTotR - vVram));
         }
@@ -4432,12 +4961,12 @@
         if (rEng?.vram_gb !== undefined && rEng?.vram_gb !== null && rEng?.gtt_gb !== undefined && rEng?.gtt_gb !== null) {
           rVram = Math.min(rTotR, round1(rEng.vram_gb));
           rGtt = Math.max(0.0, round1(rTotR - rVram));
-        } else if (vTotR <= 0) {
+        } else if (donutVGb <= 0) {
           rVram = Math.min(rTotR, round1(hwVramUsed));
           rGtt = Math.max(0.0, round1(rTotR - rVram));
         } else {
-          const remVram = Math.max(0.0, hwVramUsed - vVram);
-          rVram = Math.min(rTotR, round1(remVram));
+          const share = rTotR / Math.max(0.1, donutVGb + donutRGb);
+          rVram = Math.min(rTotR, round1(hwVramUsed * share));
           rGtt = Math.max(0.0, round1(rTotR - rVram));
         }
       }
@@ -4454,7 +4983,7 @@
       }
       const apuSubVram = document.getElementById('apu-sub-vram');
       if (apuSubVram) {
-        apuSubVram.title = `VRAM Dédiée: ${hwVramUsed.toFixed(1)} / ${hwVramTotal.toFixed(1)} Go (${hwVramPct}%) — Vulkan: ${vVram.toFixed(1)}G · ROCm: ${rVram.toFixed(1)}G · Libre: ${hwVramFree.toFixed(1)} Go`;
+        apuSubVram.title = `VRAM Dédiée: ${hwVramUsed.toFixed(1)} / ${hwVramTotal.toFixed(1)} Go (${hwVramPct}%) — Vulkan: ${donutVGb.toFixed(1)}G · ROCm: ${donutRGb.toFixed(1)}G · Libre: ${hwVramFree.toFixed(1)} Go`;
       }
 
       const apuGttValEl = document.getElementById('apu-gtt-val');
@@ -4470,11 +4999,11 @@
       }
       const apuSubGtt = document.getElementById('apu-sub-gtt');
       if (apuSubGtt) {
-        apuSubGtt.title = `GTT UMA: ${hwGttUsed.toFixed(1)} / ${hwGttTotal.toFixed(1)} Go (${hwGttPct}%) — Vulkan: ${vGtt.toFixed(1)}G · ROCm: ${rGtt.toFixed(1)}G · Libre: ${hwGttFree.toFixed(1)} Go`;
+        apuSubGtt.title = `GTT UMA: ${hwGttUsed.toFixed(1)} / ${hwGttTotal.toFixed(1)} Go (${hwGttPct}%) — Vulkan: ${donutVGb.toFixed(1)}G · ROCm: ${donutRGb.toFixed(1)}G · Libre: ${hwGttFree.toFixed(1)} Go`;
       }
 
       const sumPhysGb = round1(hwVramUsed + hwGttUsed);
-      const sumAiGb = round1(vTotR + rTotR);
+      const sumAiGb = round1(donutVGb + donutRGb);
       const osDiffGb = round1(Math.max(0, sumPhysGb - sumAiGb));
       const apuSumFormulaEl = document.getElementById('apu-sum-formula');
       const apuSumTargetEl = document.getElementById('apu-sum-target-badge');
@@ -4484,18 +5013,18 @@
         apuSumFormulaEl.textContent = `${hwVramUsed.toFixed(1)} + ${hwGttUsed.toFixed(1)} = ${sumPhysGb.toFixed(1)} Go`;
       }
       if (apuSumTargetEl) {
-        if (vTotR > 0 && rTotR > 0) {
-          apuSumTargetEl.textContent = `→ Vulkan ${vTotR.toFixed(1)}G + ROCm ${rTotR.toFixed(1)}G`;
+        if (donutVGb > 0 && donutRGb > 0) {
+          apuSumTargetEl.textContent = `→ Vulkan ${donutVGb.toFixed(1)}G + ROCm ${donutRGb.toFixed(1)}G`;
           apuSumTargetEl.className = 'text-[11px] font-bold text-violet-300';
-        } else if (vTotR > 0) {
+        } else if (donutVGb > 0) {
           apuSumTargetEl.textContent = osDiffGb >= 0.2
-            ? `→ Vulkan ${vTotR.toFixed(1)}G (+${osDiffGb.toFixed(1)}G ${t('hardware.memory.os_display')})`
-            : `→ Vulkan: ${vTotR.toFixed(1)} Go`;
+            ? `→ Vulkan ${donutVGb.toFixed(1)}G (+${osDiffGb.toFixed(1)}G ${t('hardware.memory.os_display')})`
+            : `→ Vulkan: ${donutVGb.toFixed(1)} Go`;
           apuSumTargetEl.className = 'text-[11px] font-bold text-sky-300';
-        } else if (rTotR > 0) {
+        } else if (donutRGb > 0) {
           apuSumTargetEl.textContent = osDiffGb >= 0.2
-            ? `→ ROCm ${rTotR.toFixed(1)}G (+${osDiffGb.toFixed(1)}G ${t('hardware.memory.os_display')})`
-            : `→ ROCm: ${rTotR.toFixed(1)} Go`;
+            ? `→ ROCm ${donutRGb.toFixed(1)}G (+${osDiffGb.toFixed(1)}G ${t('hardware.memory.os_display')})`
+            : `→ ROCm: ${donutRGb.toFixed(1)} Go`;
           apuSumTargetEl.className = 'text-[11px] font-bold text-fuchsia-300';
         } else {
           apuSumTargetEl.textContent = `→ ${t('hardware.memory.os_display')}: ${sumPhysGb.toFixed(1)} Go`;
@@ -4524,11 +5053,11 @@
       }
       if (vPillEl) {
         vPillEl.title = vOnline && vTotR > 0
-          ? `Total Vulkan: ${vTotR.toFixed(1)} Go (${vPct}%) = ${vVram.toFixed(1)}G VRAM + ${vGtt.toFixed(1)}G GTT · Offload GPU: ${offloadPct}%`
+          ? `Total Vulkan: ${vTotR.toFixed(1)} Go (${vCardPct}%) = ${vVram.toFixed(1)}G VRAM + ${vGtt.toFixed(1)}G GTT · Offload GPU: ${offloadPct}%`
           : `Vulkan: 0.0 Go (${t('engines.inactive_suffix')})`;
       }
 
-      // Hydratation bloc compact VRAM + GTT — Carte ROCm
+      // Hydratation bloc compact VRAM + GTT — Carte ROCm (vLLM uniquement, dissocié de ComfyUI)
       const rVramEl = document.getElementById('rocm-vram-val');
       const rGttEl = document.getElementById('rocm-gtt-val');
       const rPillEl = document.getElementById('rocm-mem-pill');
@@ -4548,8 +5077,8 @@
       }
       if (rPillEl) {
         rPillEl.title = rOnline && rTotR > 0
-          ? `Total ROCm: ${rTotR.toFixed(1)} Go (${rPct}%) = ${rVram.toFixed(1)}G VRAM + ${rGtt.toFixed(1)}G GTT`
-          : `ROCm: 0.0 Go (${t('engines.inactive_suffix')})`;
+          ? `Total vLLM ROCm: ${rTotR.toFixed(1)} Go (${rCardPct}%) = ${rVram.toFixed(1)}G VRAM + ${rGtt.toFixed(1)}G GTT`
+          : `ROCm (vLLM): 0.0 Go (${t('engines.inactive_suffix')})`;
       }
       if (rActEl && rSufEl) {
         if (rOnline) {
@@ -5173,6 +5702,7 @@
         servicePorts.webui = Number(sp.webui || servicePorts.webui);
         servicePorts.lemonadeAdmin = Number(sp.lemonade_admin || servicePorts.lemonadeAdmin);
         servicePorts.ollama = Number(sp.ollama || servicePorts.ollama);
+        servicePorts.comfyui = Number(sp.comfyui || servicePorts.comfyui);
         const roPorts = {
           'ro-port-proxy': `127.0.0.1:${servicePorts.proxy}`,
           'ro-port-vulkan': `127.0.0.1:${servicePorts.vulkan}`,
@@ -5180,6 +5710,7 @@
           'ro-port-webui': `127.0.0.1:${servicePorts.webui}`,
           'ro-port-lemonade-admin': `127.0.0.1:${servicePorts.lemonadeAdmin}`,
           'ro-port-ollama': `127.0.0.1:${servicePorts.ollama}`,
+          'ro-port-comfyui': `127.0.0.1:${servicePorts.comfyui}`,
         };
         for (const [id, val] of Object.entries(roPorts)) {
           const el = document.getElementById(id);
@@ -5222,19 +5753,29 @@
 
       if (data.inference_engines?.vulkan) {
         const vk = data.inference_engines.vulkan;
+        runtimeConfig.engines.vulkan.engineBadge = vk.badge || runtimeConfig.engines.vulkan.engineBadge;
         runtimeConfig.engines.vulkan.modelName = vk.model || runtimeConfig.engines.vulkan.modelName;
         runtimeConfig.engines.vulkan.ctxLabel = vk.ctx_label || runtimeConfig.engines.vulkan.ctxLabel;
+        runtimeConfig.engines.vulkan.clientName = vk.client_name || runtimeConfig.engines.vulkan.clientName;
+        runtimeConfig.engines.vulkan.proxyName = vk.proxy_name || runtimeConfig.engines.vulkan.proxyName;
         if (Array.isArray(vk.flags) && vk.flags.length) runtimeConfig.engines.vulkan.flags = vk.flags;
       }
       if (data.inference_engines?.rocm) {
         const rcEng = data.inference_engines.rocm;
+        runtimeConfig.engines.rocm.engineBadge = rcEng.badge || runtimeConfig.engines.rocm.engineBadge;
         runtimeConfig.engines.rocm.modelName = rcEng.model || runtimeConfig.engines.rocm.modelName;
+        runtimeConfig.engines.rocm.clientName = rcEng.client_name || runtimeConfig.engines.rocm.clientName;
+        runtimeConfig.engines.rocm.clientPort = Number(rcEng.client_port || servicePorts.webui);
         if (Array.isArray(rcEng.flags) && rcEng.flags.length) runtimeConfig.engines.rocm.flags = rcEng.flags;
         activeVllmRequests = Array.isArray(rcEng.vllm_requests) ? rcEng.vllm_requests : [];
       }
       extraEnginesCache = Array.isArray(data.inference_engines?.extra_instances)
         ? data.inference_engines.extra_instances
         : [];
+      const rawMm = data.multimodal_apis ?? data.inference_engines?.multimodal_apis;
+      multimodalApisCache = Array.isArray(rawMm)
+        ? rawMm
+        : extraEnginesCache.filter(isNonLlmEngineEntry);
       localSessionsCache = Array.isArray(data.local_sessions) ? data.local_sessions : [];
 
       if (data.time_windows && typeof data.time_windows === 'object') {
@@ -5444,11 +5985,23 @@
         const sh = data.session_hero;
         const heroBadge = document.getElementById('hero-backend-badge');
         if (heroBadge) {
+          const isHybrid = sh.local_backend === 'hybrid';
           const isLocalRocm = sh.local_backend === 'rocm';
-          const portLabel = sh.local_port || (isLocalRocm ? servicePorts.vllm : servicePorts.vulkan);
-          const engStr = getRawString(isLocalRocm ? 'inference.engine.rocm' : 'inference.engine.vulkan');
-          const rtStr = getRawString(isLocalRocm ? 'inference.runtime.vllm' : 'inference.runtime.llama');
-          const iconCls = isLocalRocm ? 'fa-layer-group' : 'fa-microchip';
+          const isLlamaRocm = !isHybrid && !isLocalRocm && data.inference_engines?.vulkan?.llamacpp_backend === 'rocm';
+          const portLabel = isHybrid
+            ? `${sh.local_port || servicePorts.vulkan}+:${sh.secondary_port || servicePorts.vllm}`
+            : (sh.local_port || (isLocalRocm ? servicePorts.vllm : servicePorts.vulkan));
+          const engStr = getRawString(
+            isHybrid
+              ? 'inference.engine.hybrid'
+              : ((isLocalRocm || isLlamaRocm) ? 'inference.engine.rocm' : 'inference.engine.vulkan')
+          );
+          const rtStr = getRawString(
+            isHybrid
+              ? 'inference.runtime.hybrid'
+              : (isLocalRocm ? 'inference.runtime.vllm' : 'inference.runtime.llama')
+          );
+          const iconCls = isHybrid ? 'fa-bolt' : (isLocalRocm ? 'fa-layer-group' : 'fa-microchip');
           const badgeTxt = t('inference.local.engine_badge', { engine: engStr, runtime: rtStr, port: portLabel });
           heroBadge.innerHTML = `<i class="fa-solid ${iconCls} text-[10px]"></i> ${escapeHtml(badgeTxt)}`;
         }
@@ -5459,6 +6012,7 @@
         renderLocalSessionsList();
       }
       renderExtraEngines();
+      renderMultimodalSection();
       renderEndpointsConfig();
       updateUI();
     }
@@ -5712,6 +6266,38 @@
         } else {
           locSumEl.textContent = t('local.summary_ok_fmt', { spd, pct: ctxPct, used: usedK, max: maxK });
           locSumEl.className = 'tw-kpi-summary font-mono text-xs text-sky-200 bg-black/45 border border-sky-500/30 px-2.5 py-1 rounded-lg';
+        }
+      }
+
+      // 2B. Multimodal & Specialized API Engines flash summary (1 Hz)
+      const mmSumEl = document.getElementById('hdr-multimodal-summary');
+      if (mmSumEl) {
+        const { list: mmList } = getEffectiveMultimodalApis();
+        if (mmList.length > 0) {
+          const lead = mmList.find(m => Boolean(m.is_busy)) || mmList[0];
+          const unitGb = t('memory.unit_gb');
+          const rec = String(lead.recipe || lead.model_type || 'api');
+          const port = Number(lead.port || 0);
+          const mdl = String(lead.model || '--');
+          const reqs = Number(lead.requests_session ?? lead.prom_requests_total ?? 0);
+          const umaV = Number(lead.uma_alloc_gb || 0).toFixed(1);
+          const umaPart = lead.online === false
+            ? `0.0 ${unitGb}`
+            : (lead.uma_estimated ? `~${umaV} ${unitGb}` : `${umaV} ${unitGb}`);
+          const lastS = Number(lead.last_run_sec || 0);
+          const lastPart = lastS > 0 ? ` · ${t('multimodal.last_short')} ${lastS.toFixed(1)}s` : '';
+          let stPart = 'IDLE';
+          if (lead.online === false) {
+            stPart = 'EVICTED';
+          } else if (lead.is_busy) {
+            stPart = `RUN ${Number(lead.live_run_sec || 0).toFixed(1)}s`;
+          } else if (lead.idle_seconds != null) {
+            stPart = `IDLE (${formatIdleAgeShort(lead.idle_seconds)})`;
+          }
+          const extraCnt = mmList.length > 1 ? ` (+${mmList.length - 1})` : '';
+          mmSumEl.textContent = `${rec} :${port} · ${mdl}${extraCnt} · ${reqs} req${lastPart} · ${umaPart} · ${stPart}`;
+        } else {
+          mmSumEl.textContent = '--';
         }
       }
 
@@ -6484,7 +7070,7 @@
         const resp = await fetch(`file:///tmp/tokenwatcher_widget_state.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!resp.ok && resp.status !== 0) throw new Error(`HTTP ${resp.status}`);
         const payload = await resp.json();
-        if (payload && ['4.3.0', '4.2.9', '4.2.8', '4.2.7', '4.2.6', '4.2.5', '4.2.4', '4.2.0', '4.1.1', '4.1.0', '4.0.4', '4.0.2'].includes(payload.schema_version)) {
+        if (payload && ['5.0.0', '4.3.0', '4.2.9', '4.2.8', '4.2.7', '4.2.6', '4.2.5', '4.2.4', '4.2.0', '4.1.1', '4.1.0', '4.0.4', '4.0.2'].includes(payload.schema_version)) {
           const ageSec = (Date.now() / 1000) - Number(payload.timestamp || 0);
           const isFresh = ageSec <= 8.0;
           ipcLiveConnected = isFresh;
@@ -6539,6 +7125,7 @@
       executionPipeline: false, // Ouvert par défaut
       cloudQuotas: true,
       localInference: true,
+      multimodalApi: true,
       enginesMemory: true,
       hardwareIndicators: true,
       efficiencyRatio: false,   // Ouvert par défaut
@@ -6641,7 +7228,10 @@
       const lbl = document.getElementById('header-collapse-all-label');
       if (!btn) return;
       btn.title = t('header.toggle_all_tooltip');
-      const detailKeys = ['cloudQuotas', 'localInference', 'enginesMemory', 'hardwareIndicators', 'efficiencyRatio'];
+      const mmVisible = !document.getElementById('section-multimodal')?.classList.contains('hidden');
+      const detailKeys = mmVisible
+        ? ['cloudQuotas', 'localInference', 'multimodalApi', 'enginesMemory', 'hardwareIndicators', 'efficiencyRatio']
+        : ['cloudQuotas', 'localInference', 'enginesMemory', 'hardwareIndicators', 'efficiencyRatio'];
       const anyCollapsed = detailKeys.some(k => Boolean(collapsedSections[k]));
       btn.className = anyCollapsed
         ? 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1.5 transition cursor-pointer shrink-0'
@@ -6670,7 +7260,10 @@
     }
 
     function toggleAllSections() {
-      const detailKeys = ['cloudQuotas', 'localInference', 'enginesMemory', 'hardwareIndicators', 'efficiencyRatio'];
+      const mmVisible = !document.getElementById('section-multimodal')?.classList.contains('hidden');
+      const detailKeys = mmVisible
+        ? ['cloudQuotas', 'localInference', 'multimodalApi', 'enginesMemory', 'hardwareIndicators', 'efficiencyRatio']
+        : ['cloudQuotas', 'localInference', 'enginesMemory', 'hardwareIndicators', 'efficiencyRatio'];
       const shouldExpand = detailKeys.some(k => Boolean(collapsedSections[k]));
       if (shouldExpand) {
         const wasCloudCollapsed = Boolean(collapsedSections.cloudQuotas);
@@ -6700,10 +7293,14 @@
       syncHeaderCollapseAllBtn();
     }
 
+    let currentViewMode = 'cockpit';
+
     function setViewMode(mode) {
+      currentViewMode = mode;
       const mainCockpit = document.getElementById('main-cockpit');
       const hudPill = document.getElementById('hud-pill-container');
       const secHero = document.getElementById('section-hero');
+      const secMultimodal = document.getElementById('section-multimodal');
       const secCloud = document.getElementById('section-cloud');
       const secSlots = document.getElementById('section-slots');
       const secSilicon = document.getElementById('section-silicon');
@@ -6728,6 +7325,7 @@
         hudPill.classList.add('hidden');
         mainCockpit.classList.remove('hidden');
         secHero.classList.add('hidden');
+        if (secMultimodal) secMultimodal.classList.add('hidden');
         secCloud.classList.add('hidden');
         secPipeline.classList.add('hidden');
         secSlots.classList.add('hidden');
@@ -6749,6 +7347,7 @@
         secSlots.classList.remove('hidden');
         secSilicon.classList.remove('hidden');
         secPipeline.classList.remove('hidden');
+        renderMultimodalSection();
         if (silMemGauges) {
           silMemGauges.classList.add('hidden');
           silMemGauges.classList.remove('grid');
